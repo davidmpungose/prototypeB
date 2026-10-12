@@ -20,7 +20,7 @@
     <!-- Outstanding Balance Card -->
     <div class="card borrower-card shadow-sm mb-3">
         <div class="card-body">
-            <h5 class="fw-semibold mb-2">Outstanding Balance</h5>
+            <h5 class="fw-semibold mb-2">Total Outstanding Balance</h5>
             {% if outstanding_balance > 0 %}
                 <p class="fs-4 fw-bold text-danger">E {{ outstanding_balance }}</p>
             {% else %}
@@ -28,6 +28,52 @@
             {% endif %}
         </div>
     </div>
+
+    <!-- Interest Summary Card -->
+    {% if active_loan %}
+    <div class="card borrower-card shadow-sm mb-3">
+        <div class="card-body">
+
+            <h5 class="fw-semibold mb-3">Interest Summary</h5>
+
+            <div class="row">
+
+                <div class="col-6 mb-3">
+                    <p class="small text-muted mb-0">Interest Rate</p>
+                    <p class="fw-bold">{{ active_loan.interest_rate * 100 }}%</p>
+                </div>
+
+                <div class="col-6 mb-3">
+                    <p class="small text-muted mb-0">Interest Accrued</p>
+                    <p class="fw-bold text-danger">E {{ active_loan.interest_accrued }}</p>
+                </div>
+
+                <div class="col-6 mb-3">
+                    <p class="small text-muted mb-0">Interest Paid</p>
+                    <p class="fw-bold text-success">E {{ active_loan.interest_paid }}</p>
+                </div>
+
+                <div class="col-6 mb-3">
+                    <p class="small text-muted mb-0">Interest Outstanding</p>
+                    <p class="fw-bold text-danger">
+                        E {{ active_loan.interest_accrued - active_loan.interest_paid }}
+                    </p>
+                </div>
+
+                <div class="col-12 mb-3">
+                    <p class="small text-muted mb-0">Principal Outstanding</p>
+                    {% if principal_balance > 0 %}
+                        <p class="fw-bold text-danger">E {{ principal_balance }}</p>
+                    {% else %}
+                        <p class="fw-bold text-success">E 0</p>
+                    {% endif %}
+                </div>
+
+            </div>
+
+        </div>
+    </div>
+    {% endif %}
 
     <!-- Record Payment Card -->
     <div class="card borrower-card shadow-sm mb-3">
@@ -72,7 +118,9 @@
                 {% for p in payments %}
                 <div class="payment-card mb-3 p-3 rounded shadow-sm">
 
-                    <p class="mb-1"><strong>Amount:</strong> E {{ p.amount }}</p>
+                    <p class="mb-1"><strong>Total Paid:</strong> E {{ p.amount }}</p>
+                    <p class="mb-1"><strong>Principal Portion:</strong> E {{ p.principal_portion }}</p>
+                    <p class="mb-1"><strong>Interest Portion:</strong> E {{ p.interest_portion }}</p>
                     <p class="mb-1"><strong>Date:</strong> {{ p.date.strftime('%Y-%m-%d') }}</p>
 
                 </div>

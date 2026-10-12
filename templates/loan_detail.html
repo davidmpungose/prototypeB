@@ -31,16 +31,25 @@
 
             <div class="row">
 
+                <!-- Loan Amount -->
                 <div class="col-6 mb-3">
                     <p class="small text-muted mb-0">Loan Amount</p>
                     <p class="fw-bold">E {{ loan.amount }}</p>
                 </div>
 
+                <!-- Date Issued -->
                 <div class="col-6 mb-3">
                     <p class="small text-muted mb-0">Date Issued</p>
                     <p class="fw-bold">{{ loan.date }}</p>
                 </div>
 
+                <!-- Interest Rate -->
+                <div class="col-6 mb-3">
+                    <p class="small text-muted mb-0">Interest Rate</p>
+                    <p class="fw-bold">{{ loan.interest_rate * 100 }}%</p>
+                </div>
+
+                <!-- Status -->
                 <div class="col-6 mb-3">
                     <p class="small text-muted mb-0">Status</p>
 
@@ -55,13 +64,35 @@
                     {% endif %}
                 </div>
 
+                <!-- Total Received -->
                 <div class="col-6 mb-3">
                     <p class="small text-muted mb-0">Total Received</p>
                     <p class="fw-bold text-success">E {{ money_received }}</p>
                 </div>
 
+                <!-- Interest Accrued -->
+                <div class="col-6 mb-3">
+                    <p class="small text-muted mb-0">Interest Accrued</p>
+                    <p class="fw-bold text-danger">E {{ loan.interest_accrued }}</p>
+                </div>
+
+                <!-- Interest Paid -->
+                <div class="col-6 mb-3">
+                    <p class="small text-muted mb-0">Interest Paid</p>
+                    <p class="fw-bold text-success">E {{ loan.interest_paid }}</p>
+                </div>
+
+                <!-- Interest Outstanding -->
+                <div class="col-6 mb-3">
+                    <p class="small text-muted mb-0">Interest Outstanding</p>
+                    <p class="fw-bold text-danger">
+                        E {{ loan.interest_accrued - loan.interest_paid }}
+                    </p>
+                </div>
+
+                <!-- Total Balance (Principal + Interest Outstanding) -->
                 <div class="col-12 mb-3">
-                    <p class="small text-muted mb-0">Balance</p>
+                    <p class="small text-muted mb-0">Total Balance</p>
                     {% if balance > 0 %}
                         <p class="fw-bold text-danger">E {{ balance }}</p>
                     {% else %}
@@ -91,7 +122,9 @@
                 <div class="payment-card mb-3 p-3 rounded shadow-sm">
 
                     <p class="mb-1"><strong>Payment ID:</strong> {{ p.id }}</p>
-                    <p class="mb-1"><strong>Amount:</strong> E {{ p.amount }}</p>
+                    <p class="mb-1"><strong>Total Paid:</strong> E {{ p.amount }}</p>
+                    <p class="mb-1"><strong>Principal Portion:</strong> E {{ p.principal_portion }}</p>
+                    <p class="mb-1"><strong>Interest Portion:</strong> E {{ p.interest_portion }}</p>
                     <p class="mb-1"><strong>Date:</strong> {{ p.date }}</p>
 
                 </div>

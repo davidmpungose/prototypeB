@@ -12,16 +12,35 @@
         <div class="card-body">
             <h5 class="fw-semibold mb-2">Loan Details</h5>
 
-            <p class="mb-1">
-                <strong>Loan #{{ loan.id }}</strong>
+            <p class="mb-1"><strong>Loan #{{ loan.id }}</strong></p>
+
+            <p class="mb-1"><strong>Principal Amount:</strong> E{{ loan.amount }}</p>
+
+            <p class="mb-1"><strong>Interest Rate:</strong> {{ loan.interest_rate * 100 }}%</p>
+
+            <p class="mb-1"><strong>Interest Accrued:</strong>
+                <span class="text-danger fw-bold">E{{ loan.interest_accrued }}</span>
             </p>
 
-            <p class="mb-1">
-                <strong>Amount:</strong> E{{ loan.amount }}
+            <p class="mb-1"><strong>Interest Paid:</strong>
+                <span class="text-success fw-bold">E{{ loan.interest_paid }}</span>
             </p>
 
-            <p class="mb-1">
-                <strong>Outstanding:</strong>
+            <p class="mb-1"><strong>Interest Outstanding:</strong>
+                <span class="text-danger fw-bold">
+                    E{{ loan.interest_accrued - loan.interest_paid }}
+                </span>
+            </p>
+
+            <p class="mb-1"><strong>Principal Outstanding:</strong>
+                {% if principal_balance > 0 %}
+                    <span class="text-danger fw-bold">E{{ principal_balance }}</span>
+                {% else %}
+                    <span class="text-success fw-bold">E0</span>
+                {% endif %}
+            </p>
+
+            <p class="mb-1"><strong>Total Outstanding:</strong>
                 {% if balance > 0 %}
                     <span class="text-danger fw-bold">E{{ balance }}</span>
                 {% else %}
@@ -39,28 +58,26 @@
 
             <form method="post">
 
-    <input type="hidden" name="loan_id" value="{{ loan.id }}">
+                <input type="hidden" name="loan_id" value="{{ loan.id }}">
 
+                <!-- Amount -->
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">Amount (E)</label>
+                    <input type="number" name="amount" class="form-control" required>
+                </div>
 
-    <!-- Amount -->
-    <div class="mb-3">
-        <label class="form-label fw-semibold">Amount (E)</label>
-        <input type="number" name="amount" class="form-control" required>
-    </div>
+                <!-- Date -->
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">Date</label>
+                    <input type="date" name="date" class="form-control" required>
+                </div>
 
-    <!-- Date -->
-    <div class="mb-3">
-        <label class="form-label fw-semibold">Date</label>
-        <input type="date" name="date" class="form-control" required>
-    </div>
+                <!-- Save Button -->
+                <button type="submit" class="btn btn-primary w-100">
+                    <i class="bi bi-check-circle me-1"></i>Save Payment
+                </button>
 
-    <!-- Save Button -->
-    <button type="submit" class="btn btn-primary w-100">
-        <i class="bi bi-check-circle me-1"></i>Save Payment
-    </button>
-
-</form>
-
+            </form>
 
             <!-- Back Button -->
             <a href="javascript:history.back()" class="btn btn-secondary w-100 mt-3">
@@ -74,18 +91,15 @@
 
 <!-- MOBILE + THEME STYLING -->
 <style>
-    /* Match gradient theme */
     body {
         background: linear-gradient(180deg, #F8F9FA 0%, #EDEBFF 100%);
     }
 
-    /* Card styling */
     .card {
         border-radius: 16px;
         box-shadow: 0 4px 12px rgba(75, 60, 251, 0.1);
     }
 
-    /* Buttons */
     .btn-primary {
         background: linear-gradient(90deg, #4B3CFB 0%, #6C63FF 100%);
         border: none;
@@ -101,7 +115,6 @@
         font-weight: 500;
     }
 
-    /* Mobile tweaks */
     @media (max-width: 576px) {
         h2 {
             font-size: 1.3rem;

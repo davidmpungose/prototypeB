@@ -1,112 +1,191 @@
-from datetime import datetime
-from fastapi import FastAPI, Request,   Form, Depends
-from fastapi.responses import HTMLResponse
+import uuid
+from datetime import datetime, date, timedelta
+
+from fastapi import FastAPI, Request, Form, Depends, HTTPException, BackgroundTasks
+from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
-from fastapi import Form
-from fastapi.responses import RedirectResponse
-from database import engine
-from models import Borrower, Loan, Payment, Base, loan_balance, TransactionLog
-from services.loan_engine import is_overdue, calculate_interest
-
+from starlette.middleware.sessions import SessionMiddleware
 from sqlalchemy.orm import Session
-from database import get_db
-from fastapi import BackgroundTasks
-from scheduler import scheduler
 
+
+from database import engine, get_db
+from models import (
+    Borrower,
+    Loan,
+    Payment,
+    Base,
+    loan_balance,
+    TransactionLog,
+    User,
+    principal_balance,
+    interest_outstanding,
+    total_balance
+)
+from services.loan_engine import (
+    is_overdue,
+    apply_monthly_interest,
+    principal_balance,
+    interest_outstanding,
+    total_balance,
+    update_loan_status
+)
+from scheduler import scheduler
+import auth
 
 app = FastAPI()
+
+# Sessions for login
+app.add_middleware(SessionMiddleware, secret_key="supersecretkey")
 
 app.mount("/static", StaticFiles(directory="static"), name="static")
 templates = Jinja2Templates(directory="templates")
 
-# ----- Dummy data for Day 2 -----
 
-borrowers = [
-    {"id": 1, "name": "John Dlamini", "phone": "76123456"},
-    {"id": 2, "name": "Sindi Mabuza", "phone": "76234567"},
-    {"id": 3, "name": "Themba Nxumalo", "phone": "76345678"},
-]
-
-loans = [
-    {"id": 101, "borrower_id": 1, "amount": 1500,
-        "status": "Active", "date": "2026-08-10"},
-    {"id": 87, "borrower_id": 1, "amount": 800,
-        "status": "Completed", "date": "2026-06-01"},
-    {"id": 76, "borrower_id": 2, "amount": 2000,
-        "status": "Overdue", "date": "2026-08-01"},
-]
-
-payments = [
-    {"id": 1, "loan_id": 101, "amount": 300, "date": "2026-09-01"},
-]
-
-# Simple derived values for dashboard
+# ----- Dashboard helpers -----
+def total_borrowers(db: Session, user: User):
+    return db.query(Borrower).filter(Borrower.user_id == user.id).count()
 
 
-def total_borrowers(db: Session):
-    return db.query(Borrower).count()
+def total_loans(db: Session, user: User):
+    return db.query(Loan).filter(Loan.user_id == user.id).count()
 
 
-def total_loans(db: Session):
-    return db.query(Loan).count()
+def total_money_lent(db: Session, user: User):
+    return sum(l.amount for l in db.query(Loan).filter(Loan.user_id == user.id))
 
 
-def total_money_lent(db: Session):
-    return sum(l.amount for l in db.query(Loan).all())
+def total_money_received(db: Session, user: User):
+    return sum(
+        p.amount
+        for p in db.query(Payment)
+        .join(Loan)
+        .filter(Loan.user_id == user.id)
+    )
 
 
-def total_money_received(db: Session):
-    return sum(p.amount for p in db.query(Payment).all())
-
-
-def available_funds():
-    return total_money_received()  # simple for prototype
-
-
-def calculate_available_funds(db: Session):
-    total_loans = db.query(Loan).all()
-    total_payments = db.query(Payment).all()
-
-    loans_amount = sum(l.amount for l in total_loans)
-    payments_amount = sum(p.amount for p in total_payments)
-
+def calculate_available_funds(db: Session, user: User):
+    loans_amount = total_money_lent(db, user)
+    payments_amount = total_money_received(db, user)
     return payments_amount - loans_amount
 
 
-# ----- Routes -----
+# ----- Auth helper -----
+def get_current_user(request: Request, db: Session = Depends(get_db)):
+    user_id = request.session.get("user_id")
+    if not user_id:
+        raise HTTPException(
+            status_code=303,
+            detail="Redirect to login",
+            headers={"Location": "/login"},
+        )
+    user = db.query(User).filter(User.id == user_id).first()
+    if not user:
+        raise HTTPException(
+            status_code=303,
+            detail="Redirect to login",
+            headers={"Location": "/login"},
+        )
+    return user
 
 
+@app.get("/register", response_class=HTMLResponse)
+async def register_form(request: Request):
+    return templates.TemplateResponse("register.html", {"request": request})
+
+
+@app.post("/register")
+async def register(request: Request, db: Session = Depends(get_db)):
+    form = await request.form()
+    username = form["username"]
+    password = form["password"]
+
+    print("PASSWORD LENGTH:", len(password), repr(password))
+
+    # Check if username exists
+    existing = db.query(User).filter(User.username == username).first()
+    if existing:
+        return templates.TemplateResponse(
+            "register.html",
+            {"request": request, "error": "Username already exists"}
+        )
+
+    hashed = auth.hash_password(password)
+
+    # Create user
+    user = User(username=username, password_hash=hashed)
+    db.add(user)
+    db.commit()
+    db.refresh(user)
+
+    # Redirect to login
+    return RedirectResponse("/login", status_code=303)
+
+
+# ----- Auth routes -----
+@app.get("/login", response_class=HTMLResponse)
+async def login_form(request: Request):
+    return templates.TemplateResponse("login.html", {"request": request})
+
+
+@app.post("/login")
+async def login(request: Request, db: Session = Depends(get_db)):
+    form = await request.form()
+    username = form["username"]
+    password = form["password"]
+
+    user = db.query(User).filter(User.username == username).first()
+
+    if not user or not auth.verify_password(password, user.password_hash):
+        return templates.TemplateResponse(
+            "login.html",
+            {"request": request, "error": "Invalid username or password"},
+        )
+
+    request.session["user_id"] = user.id
+    return RedirectResponse("/dashboard", status_code=303)
+
+
+@app.get("/logout")
+def logout(request: Request):
+    request.session.clear()
+    return RedirectResponse("/login", status_code=303)
+
+
+# ----- Dashboard -----
 @app.get("/", response_class=HTMLResponse)
-async def dashboard(request: Request, db: Session = Depends(get_db)):
+@app.get("/dashboard", response_class=HTMLResponse)
+async def dashboard(
+    request: Request,
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
+):
     context = {
         "request": request,
-        "borrowers_count": total_borrowers(db),
-        "loans_count": total_loans(db),
-        "money_lent": total_money_lent(db),
-        "money_received": total_money_received(db),
-        "available": calculate_available_funds(db),
-        "overdue_count": 2,        # fake
-        "upcoming_count": 5,       # fake
+        "borrowers_count": total_borrowers(db, user),
+        "loans_count": total_loans(db, user),
+        "money_lent": total_money_lent(db, user),
+        "money_received": total_money_received(db, user),
+        "available": calculate_available_funds(db, user),
+        "overdue_count": 0,   # can be computed later
+        "upcoming_count": 0,  # can be computed later
+        "user": user,
     }
     return templates.TemplateResponse("dashboard.html", context)
 
-# -----------------------------
-# BORROWERS (STATIC ROUTES FIRST)
-# -----------------------------
 
-
+# ----- Borrowers -----
 @app.get("/borrowers", response_class=HTMLResponse)
-async def borrowers_list(request: Request, db: Session = Depends(get_db)):
-    borrowers = db.query(Borrower).all()
+async def borrowers_list(
+    request: Request,
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
+):
+    borrowers = db.query(Borrower).filter(Borrower.user_id == user.id).all()
 
     enriched = []
-
     for b in borrowers:
-        # All loans for this borrower
         loans = db.query(Loan).filter(Loan.borrower_id == b.id).all()
-
-        # All payments for this borrower (via loan_id)
         payments = (
             db.query(Payment)
             .join(Loan)
@@ -114,88 +193,179 @@ async def borrowers_list(request: Request, db: Session = Depends(get_db)):
             .all()
         )
 
-        total_loans = len(loans)
+        total_loans_amount = sum(l.amount for l in loans)
         total_paid = sum(p.amount for p in payments)
-        total_borrowed = sum(l.amount for l in loans)
-        outstanding = total_borrowed - total_paid
+        outstanding = total_loans_amount - total_paid
 
-        enriched.append({
-            "id": b.id,
-            "name": b.name,
-            "phone": b.phone,
-            "total_loans": total_loans,
-            "total_paid": total_paid,
-            "outstanding": outstanding,
-        })
+        enriched.append(
+            {
+                "id": b.id,
+                "name": b.name,
+                "phone": b.phone,
+                "total_loans": len(loans),
+                "total_paid": total_paid,
+                "outstanding": outstanding,
+            }
+        )
 
     return templates.TemplateResponse(
         "borrowers.html",
-        {
-            "request": request,
-            "borrowers": enriched,
-        }
-    )
-
-
-@app.get("/borrowers/new", response_class=HTMLResponse)
-async def add_borrower_form(request: Request):
-    return templates.TemplateResponse(
-        "add_borrower.html",
-        {"request": request}
+        {"request": request, "borrowers": enriched},
     )
 
 
 @app.post("/borrowers/new")
 async def add_borrower(
-    name: str = Form(...),
-    phone: str = Form(...),
-    db: Session = Depends(get_db)
+    request: Request,
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
 ):
-    borrower = Borrower(name=name, phone=phone)
+    form = await request.form()
+
+    name = form["name"]
+    phone = form["phone"]
+    id_number = form["id_number"]
+
+    existing = (
+        db.query(Borrower)
+        .filter(
+            Borrower.id_number == id_number
+        )
+        .first()
+    )
+
+    if existing:
+
+        return templates.TemplateResponse(
+            "add_borrower.html",
+            {
+                "request": request,
+                "error":
+                "Borrower already exists with that ID Number."
+            }
+        )
+
+    borrower = Borrower(
+        name=name,
+        phone=phone,
+        id_number=id_number,
+        portal_token=uuid.uuid4().hex,
+        user_id=user.id
+    )
+
     db.add(borrower)
+
     db.commit()
+
     db.refresh(borrower)
 
-    return RedirectResponse(url="/borrowers", status_code=303)
+    return RedirectResponse(
+        "/borrowers",
+        status_code=303
+    )
 
 
-# -----------------------------
-# BORROWERS (DYNAMIC ROUTE LAST)
-# -----------------------------
+@app.get("/borrowers/new", response_class=HTMLResponse)
+async def add_borrower_form(
+    request: Request,
+):
+    return templates.TemplateResponse(
+        "add_borrower.html",
+        {
+            "request": request
+        }
+    )
+
+
+# @app.post("/borrowers/new")
+# async def add_borrower(
+#     name: str = Form(...),
+#     phone: str = Form(...),
+#     db: Session = Depends(get_db),
+#     user: User = Depends(get_current_user),
+# ):
+#     borrower = Borrower(name=name, phone=phone, user_id=user.id)
+#     db.add(borrower)
+#     db.commit()
+#     db.refresh(borrower)
+#     return RedirectResponse("/borrowers", status_code=303)
 
 @app.get("/borrowers/{borrower_id}", response_class=HTMLResponse)
-async def borrower_detail(request: Request, borrower_id: int, db: Session = Depends(get_db)):
-    borrower = db.query(Borrower).filter(Borrower.id == borrower_id).first()
+async def borrower_detail(
+    request: Request,
+    borrower_id: int,
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
+):
 
-    loans = db.query(Loan).filter(Loan.borrower_id == borrower_id).all()
-    payments = db.query(Payment).join(Loan).filter(
-        Loan.borrower_id == borrower_id).all()
+    borrower = (
+        db.query(Borrower)
+        .filter(
+            Borrower.id == borrower_id,
+            Borrower.user_id == user.id
+        )
+        .first()
+    )
 
-    total_loans = sum(l.amount for l in loans)
-    total_paid = sum(p.amount for p in payments)
-    outstanding_balance = total_loans - total_paid
+    if not borrower:
+        return HTMLResponse(
+            "Borrower not found",
+            status_code=404
+        )
 
-    active_loan = db.query(Loan).filter(
-        Loan.borrower_id == borrower_id,
-        Loan.status == "Active"
-    ).first()
+    loans = (
+        db.query(Loan)
+        .filter(
+            Loan.borrower_id == borrower.id
+        )
+        .all()
+    )
 
-    # NEW: compute principal + interest balances
-    principal_balance = 0
-    interest_outstanding = 0
-    total_balance = 0
+    for loan in loans:
+        apply_monthly_interest(db, loan)
+
+    active_loan = (
+        db.query(Loan)
+        .filter(
+            Loan.borrower_id == borrower.id,
+            Loan.status == "Active"
+        )
+        .first()
+    )
+
+    payments = (
+        db.query(Payment)
+        .join(Loan)
+        .filter(
+            Loan.borrower_id == borrower.id
+        )
+        .order_by(Payment.date.desc())
+        .all()
+    )
+
+    total_loans = sum(
+        loan.amount
+        for loan in loans
+    )
+
+    total_paid = sum(
+        payment.amount
+        for payment in payments
+    )
 
     if active_loan:
-        # principal
-        principal_paid = sum(
-            p.principal_portion for p in payments if p.loan_id == active_loan.id)
-        principal_balance = active_loan.amount - principal_paid
 
-        # interest
-        interest_outstanding = active_loan.interest_accrued - active_loan.interest_paid
+        principal_outstanding = principal_balance(active_loan)
 
-        # total
-        total_balance = principal_balance + interest_outstanding
+        interest_due = interest_outstanding(active_loan)
+
+        balance_due = total_balance(active_loan)
+
+    else:
+
+        principal_outstanding = 0
+        interest_due = 0
+        balance_due = 0
 
     return templates.TemplateResponse(
         "borrower_detail.html",
@@ -205,281 +375,263 @@ async def borrower_detail(request: Request, borrower_id: int, db: Session = Depe
             "loans": loans,
             "payments": payments,
             "total_loans": total_loans,
-            "outstanding_balance": outstanding_balance,
+            "total_paid": total_paid,
             "active_loan": active_loan,
+            "principal_balance": principal_outstanding,
+            "interest_outstanding": interest_due,
+            "total_balance": balance_due,
 
-            # NEW VALUES
-            "principal_balance": principal_balance,
-            "interest_outstanding": interest_outstanding,
-            "total_balance": total_balance
-        }
+            "portal_link": f"/customer/{borrower.portal_token}",
+        },
     )
 
 
-# -----------------------------
-# LOANS (STATIC ROUTES FIRST)
-# -----------------------------
+@app.get("/customer/{portal_token}", response_class=HTMLResponse)
+async def customer_portal(
+    request: Request,
+    portal_token: str,
+    db: Session = Depends(get_db),
+):
+    borrower = (
+        db.query(Borrower)
+        .filter(
+            Borrower.portal_token == portal_token
+        )
+        .first()
+    )
+
+    if not borrower:
+        return HTMLResponse(
+            "Customer account not found",
+            status_code=404
+        )
+
+    active_loan = (
+        db.query(Loan)
+        .filter(
+            Loan.borrower_id == borrower.id,
+            Loan.status == "Active"
+        )
+        .first()
+    )
+
+    loans = (
+        db.query(Loan)
+        .filter(
+            Loan.borrower_id == borrower.id
+        )
+        .all()
+    )
+
+    payments = (
+        db.query(Payment)
+        .join(Loan)
+        .filter(
+            Loan.borrower_id == borrower.id
+        )
+        .order_by(Payment.date.desc())
+        .all()
+    )
+
+    if active_loan:
+
+        apply_monthly_interest(db, active_loan)
+
+        principal_due = principal_balance(active_loan)
+
+        interest_due = interest_outstanding(active_loan)
+
+        balance_due = total_balance(active_loan)
+
+    else:
+
+        principal_due = 0
+        interest_due = 0
+        balance_due = 0
+
+    return templates.TemplateResponse(
+        "customer_portal.html",
+        {
+            "request": request,
+            "borrower": borrower,
+            "loans": loans,
+            "payments": payments,
+
+            "active_loan": active_loan,
+
+            "principal_balance": principal_due,
+            "interest_outstanding": interest_due,
+            "balance": balance_due,
+        },
+    )
+# ----- Loans -----
 
 
 @app.get("/loans", response_class=HTMLResponse)
-async def loans_list(request: Request, db: Session = Depends(get_db)):
-    loans = db.query(Loan).all()
-    balance = loan_balance(db, Loan.id)
+async def loans_list(
+    request: Request,
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
+):
+    loans = (
+        db.query(Loan)
+        .filter(Loan.user_id == user.id)
+        .all()
+    )
+
     enriched = []
 
     for loan in loans:
-        borrower = db.query(Borrower).filter(
-            Borrower.id == loan.borrower_id).first()
-        enriched.append({
-            "id": loan.id,
-            "amount": loan.amount,
-            "date": loan.date,
-            "status": loan.status,
-            "balance": balance,
-            "interest_rate": loan.interest_rate,
-            "borrower_name": borrower.name if borrower else "Unknown"
-        })
+
+        apply_monthly_interest(db, loan)
+
+        borrower = (
+            db.query(Borrower)
+            .filter(
+                Borrower.id == loan.borrower_id
+            )
+            .first()
+        )
+
+        principal_outstanding = principal_balance(loan)
+
+        interest_due = interest_outstanding(loan)
+
+        total_due = total_balance(loan)
+
+        update_loan_status(db, loan)
+
+        enriched.append(
+            {
+                "id": loan.id,
+
+                "borrower_name": (
+                    borrower.name
+                    if borrower
+                    else "Unknown"
+                ),
+
+                "amount": loan.amount,
+
+                "date": loan.date,
+
+                "status": loan.status,
+
+                "interest_rate": loan.interest_rate,
+
+                "principal_balance": principal_outstanding,
+
+                "interest_outstanding": interest_due,
+
+                "balance": total_due,
+            }
+        )
 
     return templates.TemplateResponse(
         "loans.html",
-        {"request": request, "loans": enriched}
+        {
+            "request": request,
+            "loans": enriched,
+        },
     )
 
 
 @app.get("/loans/new", response_class=HTMLResponse)
-async def add_loan_form(request: Request, db: Session = Depends(get_db)):
-    borrowers = db.query(Borrower).all()
+async def add_loan_form(
+    request: Request,
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
+):
+    borrowers = db.query(Borrower).filter(Borrower.user_id == user.id).all()
     return templates.TemplateResponse(
         "add_loan.html",
-        {"request": request, "borrowers": borrowers}
+        {"request": request, "borrowers": borrowers},
     )
 
 
 @app.post("/loans/new")
-async def create_loan(request: Request, db: Session = Depends(get_db)):
+async def create_loan(
+    request: Request,
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
+):
     form = await request.form()
 
     borrower_id = int(form["borrower_id"])
     amount = float(form["amount"])
-
-    # Convert HTML date string → Python date object
-    date_str = form["date"]
-    date_obj = datetime.strptime(date_str, "%Y-%m-%d").date()
+    interest_rate = float(form["interest_rate"]) / 100
+    date_obj = datetime.strptime(form["date"], "%Y-%m-%d").date()
 
     loan = Loan(
         borrower_id=borrower_id,
         amount=amount,
         date=date_obj,
-        status="Active"
+        status="Active",
+        interest_rate=interest_rate,
+        user_id=user.id,
     )
 
     db.add(loan)
     db.commit()
+    db.refresh(loan)
 
     return RedirectResponse("/loans", status_code=303)
 
 
-# -----------------------------
-# LOAN PAYMENTS (STATIC ROUTES)
-# -----------------------------
-
-@app.get("/loans/{loan_id}/pay", response_class=HTMLResponse)
-async def pay_loan(request: Request, loan_id: int, db: Session = Depends(get_db)):
-    loan = db.query(Loan).filter(Loan.id == loan_id).first()
-    if not loan:
-        return HTMLResponse("Loan not found", status_code=404)
-
-    # Compute balance safely
-    balance = loan_balance(db, loan_id)
-
-    # Borrower info (optional but useful)
-    borrower = db.query(Borrower).filter(
-        Borrower.id == loan.borrower_id).first()
-
-    return templates.TemplateResponse(
-        "record_payment.html",
-        {
-            "request": request,
-            "loan": loan,
-            "balance": balance,
-            "borrower": borrower,
-            "principal_balance": loan.amount - sum(p.principal_portion for p in loan.payments)
-        }
-    )
-
-
-@app.post("/record_payment")
-async def record_payment(request: Request, db: Session = Depends(get_db)):
-    form = await request.form()
-
-    loan_id = int(form["loan_id"])
-    amount = float(form["amount"])
-    date_str = form["date"]
-
-    from datetime import datetime
-    date_obj = datetime.strptime(date_str, "%Y-%m-%d").date()
-
-    loan = db.query(Loan).filter(Loan.id == loan_id).first()
-
-    # 1. Update interest before applying payment
-    calculate_interest(db, loan)
-
-    # 2. Determine interest outstanding
-    interest_due = loan.interest_accrued - loan.interest_paid
-
-    # 3. Split payment
-    if amount >= interest_due:
-        interest_portion = interest_due
-        principal_portion = amount - interest_due
-    else:
-        interest_portion = amount
-        principal_portion = 0
-
-    # 4. Update loan interest + principal
-    loan.interest_paid += interest_portion
-
-    payment = Payment(
-        loan_id=loan_id,
-        amount=amount,
-        date=date_obj,
-        principal_portion=principal_portion,
-        interest_portion=interest_portion
-    )
-
-    db.add(payment)
-    db.commit()
-
-    return RedirectResponse(f"/loans/{loan_id}", status_code=303)
-
-# -----------------------------
-# LOANS (DYNAMIC ROUTE LAST)
-# -----------------------------
-
-
-@app.get("/loans", response_class=HTMLResponse)
-async def loans_list(request: Request, db: Session = Depends(get_db)):
-    loans = db.query(Loan).all()
-    enriched = []
-
-    for loan in loans:
-        # Borrower
-        borrower = db.query(Borrower).filter(
-            Borrower.id == loan.borrower_id).first()
-
-        # Payments
-        payments = db.query(Payment).filter(Payment.loan_id == loan.id).all()
-        money_received = sum(p.amount for p in payments)
-
-        # Balance
-        balance = loan.amount - money_received
-
-        # Overdue detection (30 days)
-        from datetime import date, timedelta
-        due_date = loan.date + timedelta(days=30)
-        overdue = date.today() > due_date and balance > 0
-
-        enriched.append({
-            "id": loan.id,
-            "amount": loan.amount,
-            "date": loan.date,
-            "status": loan.status,
-            "borrower_name": borrower.name if borrower else "Unknown",
-            "balance": balance,
-            "overdue": overdue
-        })
-
-    return templates.TemplateResponse(
-        "loans.html",
-        {"request": request, "loans": enriched}
-    )
-
-
-# @app.get("/borrowers/add", response_class=HTMLResponse)
-# async def add_borrower_form(request: Request):
-#     return templates.TemplateResponse("add_borrower.html", {"request": request})
-
-
-# @app.post("/borrowers/add")
-# async def add_borrower(
-#     name: str = Form(...),
-#     phone: str = Form(...),
-# ):
-#     new_id = max(b["id"] for b in borrowers) + 1 if borrowers else 1
-#     borrowers.append({
-#         "id": new_id,
-#         "name": name,
-#         "phone": phone
-#     })
-#     return RedirectResponse(url="/borrowers", status_code=303)
-
-
-# @app.get("/loans", response_class=HTMLResponse)
-# async def loans_list(request: Request):
-#     enriched = []
-#     for l in loans:
-#         borrower = next(b for b in borrowers if b["id"] == l["borrower_id"])
-#         enriched.append({
-#             **l,
-#             "borrower_name": borrower["name"]
-#         })
-#     return templates.TemplateResponse("loans.html", {"request": request, "loans": enriched})
-
-
-# @app.get("/loans/{loan_id}", response_class=HTMLResponse)
-# async def loan_detail(request: Request, loan_id: int):
-#     loan = next(l for l in loans if l["id"] == loan_id)
-#     borrower = next(b for b in borrowers if b["id"] == loan["borrower_id"])
-#     loan_payments = [p for p in payments if p["loan_id"] == loan_id]
-#     money_received = sum(p["amount"] for p in loan_payments)
-#     balance = loan["amount"] - money_received  # simple
-
-#     return templates.TemplateResponse(
-#         "loan_detail.html",
-#         {
-#             "request": request,
-#             "loan": loan,
-#             "borrower": borrower,
-#             "payments": loan_payments,
-#             "money_received": money_received,
-#             "balance": balance,
-#         },
-#     )
-
-
-@app.get("/loans/overdue", response_class=HTMLResponse)
-async def overdue_loans(request: Request, db: Session = Depends(get_db)):
-    loans = db.query(Loan).all()
-    overdue_list = []
-
-    for loan in loans:
-        balance = loan_balance(db, loan.id)
-        if is_overdue(loan, balance):
-            borrower = db.query(Borrower).filter(
-                Borrower.id == loan.borrower_id).first()
-            overdue_list.append({
-                "loan": loan,
-                "borrower": borrower,
-                "balance": balance
-            })
-
-    return templates.TemplateResponse(
-        "overdue_loans.html",
-        {"request": request, "loans": overdue_list}
-    )
-
-
 @app.get("/loans/{loan_id}", response_class=HTMLResponse)
-async def loan_detail(request: Request, loan_id: int, db: Session = Depends(get_db)):
-    loan = db.query(Loan).filter(Loan.id == loan_id).first()
+async def loan_detail(
+    request: Request,
+    loan_id: int,
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
+):
+    loan = (
+        db.query(Loan)
+        .filter(
+            Loan.id == loan_id,
+            Loan.user_id == user.id
+        )
+        .first()
+    )
+
     if not loan:
-        return HTMLResponse("Loan not found", status_code=404)
+        return HTMLResponse(
+            "Loan not found",
+            status_code=404
+        )
 
-    borrower = db.query(Borrower).filter(
-        Borrower.id == loan.borrower_id).first()
-    payments = db.query(Payment).filter(Payment.loan_id == loan_id).all()
+    # Apply any monthly interest due
+    apply_monthly_interest(db, loan)
 
-    money_received = sum(p.amount for p in payments)
-    balance = loan.amount - money_received
+    borrower = (
+        db.query(Borrower)
+        .filter(
+            Borrower.id == loan.borrower_id
+        )
+        .first()
+    )
+
+    payments = (
+        db.query(Payment)
+        .filter(
+            Payment.loan_id == loan.id
+        )
+        .order_by(Payment.date.desc())
+        .all()
+    )
+
+    principal_outstanding = principal_balance(loan)
+
+    interest_due = interest_outstanding(loan)
+
+    balance = total_balance(loan)
+
+    money_received = sum(
+        p.amount
+        for p in payments
+    )
+
+    update_loan_status(db, loan)
 
     return templates.TemplateResponse(
         "loan_detail.html",
@@ -488,68 +640,213 @@ async def loan_detail(request: Request, loan_id: int, db: Session = Depends(get_
             "loan": loan,
             "borrower": borrower,
             "payments": payments,
+
             "money_received": money_received,
+
+            "principal_balance": principal_outstanding,
+
+            "interest_outstanding": interest_due,
+
             "balance": balance,
         },
     )
 
+# ----- Payments -----
+
 
 @app.get("/loans/{loan_id}/pay", response_class=HTMLResponse)
-async def pay_loan(request: Request, loan_id: int, db: Session = Depends(get_db)):
-    loan = db.query(Loan).filter(Loan.id == loan_id).first()
-    if not loan:
-        return HTMLResponse("Loan not found", status_code=404)
+async def pay_loan(
+    request: Request,
+    loan_id: int,
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
+):
+    loan = (
+        db.query(Loan)
+        .filter(
+            Loan.id == loan_id,
+            Loan.user_id == user.id
+        )
+        .first()
+    )
 
-    balance = loan_balance(db, loan_id)
-    borrower = db.query(Borrower).filter(
-        Borrower.id == loan.borrower_id).first()
+    if not loan:
+        return HTMLResponse(
+            "Loan not found",
+            status_code=404
+        )
+
+    # Apply any missed monthly interest
+    apply_monthly_interest(db, loan)
+
+    borrower = (
+        db.query(Borrower)
+        .filter(
+            Borrower.id == loan.borrower_id
+        )
+        .first()
+    )
+
+    principal_outstanding = principal_balance(loan)
+
+    interest_due = interest_outstanding(loan)
+
+    total_due = total_balance(loan)
 
     return templates.TemplateResponse(
         "record_payment.html",
         {
             "request": request,
             "loan": loan,
-            "balance": balance,
-            "borrower": borrower
-        }
+            "borrower": borrower,
+
+            "principal_balance": principal_outstanding,
+
+            "interest_outstanding": interest_due,
+
+            "balance": total_due,
+        },
     )
 
 
-@app.post("/loans/{loan_id}/pay")
-async def pay_loan_post(request: Request, loan_id: int, db: Session = Depends(get_db)):
+@app.post("/record_payment")
+async def record_payment(
+    request: Request,
+    db: Session = Depends(get_db)
+):
     form = await request.form()
 
-    amount = float(form["amount"])
-    date_str = form["date"]
-    date_obj = datetime.strptime(date_str, "%Y-%m-%d").date()
+    loan_id = int(form["loan_id"])
+    payment_amount = float(form["amount"])
+    payment_date = datetime.strptime(
+        form["date"],
+        "%Y-%m-%d"
+    ).date()
+
+    loan = (
+        db.query(Loan)
+        .filter(Loan.id == loan_id)
+        .first()
+    )
+
+    if not loan:
+        return HTMLResponse(
+            "Loan not found",
+            status_code=404
+        )
+
+    # Apply any monthly interest that has accrued
+    apply_monthly_interest(db, loan)
+
+    # Outstanding interest
+    outstanding_interest = max(
+        0,
+        loan.interest_accrued - loan.interest_paid
+    )
+
+    # ==========================
+    # Allocate payment
+    # Interest first
+    # Principal second
+    # ==========================
+
+    interest_portion = 0
+    principal_portion = 0
+
+    if payment_amount <= outstanding_interest:
+
+        interest_portion = payment_amount
+
+        principal_portion = 0
+
+    else:
+
+        interest_portion = outstanding_interest
+
+        principal_portion = (
+            payment_amount
+            - outstanding_interest
+        )
+
+    # Update loan interest paid
+
+    loan.interest_paid += interest_portion
 
     payment = Payment(
-        loan_id=loan_id,
-        amount=amount,
-        date=date_obj
+        loan_id=loan.id,
+        amount=payment_amount,
+        date=payment_date,
+        principal_portion=principal_portion,
+        interest_portion=interest_portion
     )
 
     db.add(payment)
+
     db.commit()
 
-    return RedirectResponse(f"/loans/{loan_id}", status_code=303)
+    # Refresh loan status
+
+    update_loan_status(db, loan)
+
+    # Transaction Log
+
+    log = TransactionLog(
+        type="payment",
+        loan_id=loan.id,
+        amount=payment_amount,
+        date=payment_date
+    )
+
+    db.add(log)
+
+    db.commit()
+
+    return RedirectResponse(
+        url=f"/loans/{loan.id}",
+        status_code=303
+    )
+
+# ----- Overdue loans -----
 
 
-@app.get("/overdue", response_class=HTMLResponse)
-async def overdue_loans(request: Request):
-    overdue = [l for l in loans if l["status"] == "Overdue"]
-    return templates.TemplateResponse("overdue_loans.html", {"request": request, "loans": overdue})
+@app.get("/loans/overdue", response_class=HTMLResponse)
+async def overdue_loans(
+    request: Request,
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
+):
+    loans = db.query(Loan).filter(Loan.user_id == user.id).all()
+    overdue_list = []
+
+    for loan in loans:
+        balance = loan_balance(db, loan.id)
+        if is_overdue(loan, balance):
+            borrower = db.query(Borrower).filter(
+                Borrower.id == loan.borrower_id).first()
+            overdue_list.append(
+                {
+                    "loan": loan,
+                    "borrower": borrower,
+                    "balance": balance,
+                }
+            )
+
+    return templates.TemplateResponse(
+        "overdue_loans.html",
+        {"request": request, "loans": overdue_list},
+    )
 
 
+# ----- Available funds -----
 @app.get("/available-funds", response_class=HTMLResponse)
-async def available_funds(request: Request, db: Session = Depends(get_db)):
-    total_loans = db.query(Loan).all()
-    total_payments = db.query(Payment).all()
-
-    loans_amount = sum(l.amount for l in total_loans)
-    payments_amount = sum(p.amount for p in total_payments)
-
-    available = calculate_available_funds(db)
+async def available_funds(
+    request: Request,
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
+):
+    loans_amount = total_money_lent(db, user)
+    payments_amount = total_money_received(db, user)
+    available = calculate_available_funds(db, user)
 
     return templates.TemplateResponse(
         "available_funds.html",
@@ -557,59 +854,16 @@ async def available_funds(request: Request, db: Session = Depends(get_db)):
             "request": request,
             "available": available,
             "loans_amount": loans_amount,
-            "payments_amount": payments_amount
-        }
+            "payments_amount": payments_amount,
+        },
     )
 
 
-# -------------------------
-# STATIC ROUTES FIRST
-# -------------------------
-
-# @app.get("/loans/add", response_class=HTMLResponse)
-# async def add_loan_form(request: Request):
-#     return templates.TemplateResponse("add_loan.html", {"request": request, "borrowers": borrowers})
+# # ----- Scheduler (if used) -----
+# @app.on_event("startup")
+# async def startup_event():
+#     scheduler.start()
 
 
-# @app.post("/loans/add")
-# async def add_loan(
-#     borrower_id: int = Form(...),
-#     amount: float = Form(...),
-#     date: str = Form(...)
-# ):
-#     new_id = max(l["id"] for l in loans) + 1
-#     loans.append({
-#         "id": new_id,
-#         "borrower_id": borrower_id,
-#         "amount": amount,
-#         "status": "Active",
-#         "date": date
-#     })
-#     return RedirectResponse(url="/loans", status_code=303)
-
-
-# -------------------------
-# DYNAMIC ROUTES AFTER
-# -------------------------
-
-# @app.get("/loans/{loan_id}", response_class=HTMLResponse)
-# async def loan_detail(request: Request, loan_id: int):
-#     loan = next(l for l in loans if l["id"] == loan_id)
-#     borrower = next(b for b in borrowers if b["id"] == loan["borrower_id"])
-#     loan_payments = [p for p in payments if p["loan_id"] == loan_id]
-#     money_received = sum(p["amount"] for p in loan_payments)
-#     balance = loan["amount"] - money_received
-
-#     return templates.TemplateResponse(
-#         "loan_detail.html",
-#         {
-#             "request": request,
-#             "loan": loan,
-#             "borrower": borrower,
-#             "payments": loan_payments,
-#             "money_received": money_received,
-#             "balance": balance,
-#         },
-#     )
-# Table for SQL Alchemy models
+# ----- Create tables -----
 Base.metadata.create_all(bind=engine)

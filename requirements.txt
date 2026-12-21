@@ -8,7 +8,7 @@ uvicorn
 # Data & Security
 pydantic==2.6.3
 python-dotenv==1.0.1
-passlib[bcrypt]==1.7.4
+passlib[argon2]
 pydantic-settings
 sqlalchemy
 pyodbc
@@ -30,3 +30,5 @@ aiosqlite
 apscheduler
 
 python-multipart
+auth
+itsdangerous

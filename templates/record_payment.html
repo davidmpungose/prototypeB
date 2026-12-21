@@ -1,134 +1,173 @@
 {% extends "base.html" %}
+
 {% block content %}
 
 <div class="container mt-3">
 
-    <h2 class="mb-3">
-        <i class="bi bi-cash-coin me-2 text-success"></i>Record Payment
+    <h2 class="mb-4">
+        <i class="bi bi-cash-coin me-2 text-success"></i>
+        Record Payment
     </h2>
 
-    <!-- Loan Summary -->
-    <div class="card shadow-sm mb-4">
+    <!-- Borrower -->
+    <div class="card shadow-sm mb-3">
         <div class="card-body">
-            <h5 class="fw-semibold mb-2">Loan Details</h5>
 
-            <p class="mb-1"><strong>Loan #{{ loan.id }}</strong></p>
+            <h5 class="fw-semibold mb-3">
+                Borrower Details
+            </h5>
 
-            <p class="mb-1"><strong>Principal Amount:</strong> E{{ loan.amount }}</p>
-
-            <p class="mb-1"><strong>Interest Rate:</strong> {{ loan.interest_rate * 100 }}%</p>
-
-            <p class="mb-1"><strong>Interest Accrued:</strong>
-                <span class="text-danger fw-bold">E{{ loan.interest_accrued }}</span>
+            <p>
+                <strong>Name:</strong>
+                {{ borrower.name }}
             </p>
 
-            <p class="mb-1"><strong>Interest Paid:</strong>
-                <span class="text-success fw-bold">E{{ loan.interest_paid }}</span>
+            <p>
+                <strong>Phone:</strong>
+                {{ borrower.phone }}
             </p>
 
-            <p class="mb-1"><strong>Interest Outstanding:</strong>
-                <span class="text-danger fw-bold">
-                    E{{ loan.interest_accrued - loan.interest_paid }}
-                </span>
-            </p>
-
-            <p class="mb-1"><strong>Principal Outstanding:</strong>
-                {% if principal_balance > 0 %}
-                    <span class="text-danger fw-bold">E{{ principal_balance }}</span>
-                {% else %}
-                    <span class="text-success fw-bold">E0</span>
-                {% endif %}
-            </p>
-
-            <p class="mb-1"><strong>Total Outstanding:</strong>
-                {% if balance > 0 %}
-                    <span class="text-danger fw-bold">E{{ balance }}</span>
-                {% else %}
-                    <span class="text-success fw-bold">E0</span>
-                {% endif %}
-            </p>
         </div>
+    </div>
+
+    <!-- Loan Summary -->
+    <div class="card shadow-sm mb-3">
+        <div class="card-body">
+
+            <h5 class="fw-semibold mb-3">
+                Current Loan Position
+            </h5>
+
+            <div class="row">
+
+                <div class="col-md-6 mb-3">
+                    <small class="text-muted">
+                        Original Principal
+                    </small>
+
+                    <p class="fw-bold">
+                        E {{ "%.2f"|format(loan.amount) }}
+                    </p>
+                </div>
+
+                <div class="col-md-6 mb-3">
+                    <small class="text-muted">
+                        Annual Rate
+                    </small>
+
+                    <p class="fw-bold">
+                        {{ "%.2f"|format(loan.interest_rate * 100) }}%
+                    </p>
+                </div>
+
+                <div class="col-md-6 mb-3">
+                    <small class="text-muted">
+                        Principal Outstanding
+                    </small>
+
+                    <p class="fw-bold text-danger">
+                        E {{ "%.2f"|format(principal_balance) }}
+                    </p>
+                </div>
+
+                <div class="col-md-6 mb-3">
+                    <small class="text-muted">
+                        Interest Outstanding
+                    </small>
+
+                    <p class="fw-bold text-danger">
+                        E {{ "%.2f"|format(interest_outstanding) }}
+                    </p>
+                </div>
+
+            </div>
+
+            <hr>
+
+            <h4 class="text-danger">
+                Total Due:
+                E {{ "%.2f"|format(balance) }}
+            </h4>
+
+        </div>
+    </div>
+
+    <!-- Allocation Rule -->
+    <div class="alert alert-info">
+
+        <strong>Repayment Rule</strong>
+
+        <ul class="mb-0 mt-2">
+            <li>Interest is settled first.</li>
+            <li>Remaining funds reduce principal.</li>
+            <li>Future interest is calculated on the remaining principal balance.</li>
+        </ul>
+
     </div>
 
     <!-- Payment Form -->
     <div class="card shadow-sm">
         <div class="card-body">
 
-            <h5 class="fw-semibold mb-3">Enter Payment</h5>
+            <form method="post" action="/record_payment">
 
-            <form method="post">
+                <input
+                    type="hidden"
+                    name="loan_id"
+                    value="{{ loan.id }}"
+                >
 
-                <input type="hidden" name="loan_id" value="{{ loan.id }}">
-
-                <!-- Amount -->
                 <div class="mb-3">
-                    <label class="form-label fw-semibold">Amount (E)</label>
-                    <input type="number" name="amount" class="form-control" required>
+
+                    <label class="form-label">
+                        Amount (E)
+                    </label>
+
+                    <input
+                        type="number"
+                        step="0.01"
+                        min="0.01"
+                        name="amount"
+                        class="form-control"
+                        required
+                    >
+
                 </div>
 
-                <!-- Date -->
                 <div class="mb-3">
-                    <label class="form-label fw-semibold">Date</label>
-                    <input type="date" name="date" class="form-control" required>
+
+                    <label class="form-label">
+                        Payment Date
+                    </label>
+
+                    <input
+                        type="date"
+                        name="date"
+                        class="form-control"
+                        required
+                    >
+
                 </div>
 
-                <!-- Save Button -->
-                <button type="submit" class="btn btn-primary w-100">
-                    <i class="bi bi-check-circle me-1"></i>Save Payment
+                <button
+                    type="submit"
+                    class="btn btn-success w-100"
+                >
+                    Save Payment
                 </button>
 
             </form>
 
-            <!-- Back Button -->
-            <a href="javascript:history.back()" class="btn btn-secondary w-100 mt-3">
-                <i class="bi bi-arrow-left me-1"></i>Back
-            </a>
-
         </div>
     </div>
 
+    <a
+        href="/loans/{{ loan.id }}"
+        class="btn btn-secondary w-100 mt-3"
+    >
+        Back To Loan
+    </a>
+
 </div>
-
-<!-- MOBILE + THEME STYLING -->
-<style>
-    body {
-        background: linear-gradient(180deg, #F8F9FA 0%, #EDEBFF 100%);
-    }
-
-    .card {
-        border-radius: 16px;
-        box-shadow: 0 4px 12px rgba(75, 60, 251, 0.1);
-    }
-
-    .btn-primary {
-        background: linear-gradient(90deg, #4B3CFB 0%, #6C63FF 100%);
-        border: none;
-        font-weight: 500;
-        padding: 12px;
-    }
-    .btn-primary:hover {
-        background: linear-gradient(90deg, #6C63FF 0%, #4B3CFB 100%);
-    }
-
-    .btn-secondary {
-        padding: 12px;
-        font-weight: 500;
-    }
-
-    @media (max-width: 576px) {
-        h2 {
-            font-size: 1.3rem;
-        }
-
-        .form-label {
-            font-size: 0.95rem;
-        }
-
-        .form-control {
-            padding: 12px;
-            font-size: 0.95rem;
-        }
-    }
-</style>
 
 {% endblock %}

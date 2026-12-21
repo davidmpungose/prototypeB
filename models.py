@@ -1,85 +1,314 @@
-from sqlalchemy import Column, Float, Date
-from sqlalchemy import Column, Integer, String, Float, Date, ForeignKey
+from sqlalchemy import (
+    Column,
+    Integer,
+    String,
+    Float,
+    Date,
+    ForeignKey
+)
+
 from sqlalchemy.orm import relationship
-from database import Base
 from sqlalchemy.orm import Session
+
 from datetime import date, timedelta
-from services.loan_engine import calculate_interest, is_overdue
+
+from database import Base
 
 
+# ==================================
+# USERS
+# ==================================
+
+class User(Base):
+    __tablename__ = "users"
+
+    id = Column(Integer, primary_key=True)
+
+    username = Column(
+        String,
+        unique=True,
+        nullable=False
+    )
+
+    password_hash = Column(
+        String,
+        nullable=False
+    )
+
+    borrowers = relationship(
+        "Borrower",
+        back_populates="user"
+    )
+
+    loans = relationship(
+        "Loan",
+        back_populates="user"
+    )
+
+
+# ==================================
+# BORROWERS
+# ==================================
 class Borrower(Base):
     __tablename__ = "borrowers"
 
-    id = Column(Integer, primary_key=True, index=True)
-    name = Column(String, nullable=False)
-    phone = Column(String, nullable=False)
+    id = Column(
+        Integer,
+        primary_key=True,
+        index=True
+    )
 
-    loans = relationship("Loan", back_populates="borrower")
+    name = Column(
+        String,
+        nullable=False
+    )
+
+    phone = Column(
+        String,
+        nullable=False
+    )
+
+    # National ID number
+    id_number = Column(
+        String,
+        nullable=False,
+        unique=True
+    )
+
+    # Customer portal token
+    portal_token = Column(
+        String,
+        nullable=False,
+        unique=True
+    )
+
+    user_id = Column(
+        Integer,
+        ForeignKey("users.id")
+    )
+
+    user = relationship(
+        "User",
+        back_populates="borrowers"
+    )
+
+    loans = relationship(
+        "Loan",
+        back_populates="borrower"
+    )
+# ==================================
+# LOANS
+# ==================================
 
 
 class Loan(Base):
     __tablename__ = "loans"
 
-    id = Column(Integer, primary_key=True)
-    borrower_id = Column(Integer, ForeignKey("borrowers.id"))
+    id = Column(
+        Integer,
+        primary_key=True
+    )
+
+    borrower_id = Column(
+        Integer,
+        ForeignKey("borrowers.id")
+    )
+
+    user_id = Column(
+        Integer,
+        ForeignKey("users.id")
+    )
 
     amount = Column(Float)
+
     date = Column(Date)
 
-    # NEW: status field
-    status = Column(String, default="Active")
+    status = Column(
+        String,
+        default="Active"
+    )
 
-    # Interest fields
-    interest_rate = Column(Float, default=0.20)
-    interest_accrued = Column(Float, default=0.0)
-    interest_paid = Column(Float, default=0.0)
-    last_interest_calc_date = Column(Date)
+    # Annual rate
+    # Example:
+    # 0.20 = 20%
+    interest_rate = Column(
+        Float,
+        default=0.20
+    )
 
-    borrower = relationship("Borrower", back_populates="loans")
-    payments = relationship("Payment", back_populates="loan")
+    # Total interest generated
+    interest_accrued = Column(
+        Float,
+        default=0.0
+    )
 
+    # Total interest repaid
+    interest_paid = Column(
+        Float,
+        default=0.0
+    )
+
+    last_interest_calc_date = Column(
+        Date,
+        nullable=True
+    )
+
+    borrower = relationship(
+        "Borrower",
+        back_populates="loans"
+    )
+
+    user = relationship(
+        "User",
+        back_populates="loans"
+    )
+
+    payments = relationship(
+        "Payment",
+        back_populates="loan",
+        cascade="all, delete-orphan"
+    )
+
+
+# ==================================
+# PAYMENTS
+# ==================================
 
 class Payment(Base):
     __tablename__ = "payments"
 
-    id = Column(Integer, primary_key=True)
-    loan_id = Column(Integer, ForeignKey("loans.id"))
+    id = Column(
+        Integer,
+        primary_key=True
+    )
+
+    loan_id = Column(
+        Integer,
+        ForeignKey("loans.id")
+    )
+
     amount = Column(Float)
+
     date = Column(Date)
 
-    principal_portion = Column(Float, default=0.0)
-    interest_portion = Column(Float, default=0.0)
+    # Portion used to reduce principal
+    principal_portion = Column(
+        Float,
+        default=0.0
+    )
 
-    loan = relationship("Loan", back_populates="payments")
+    # Portion used to settle interest
+    interest_portion = Column(
+        Float,
+        default=0.0
+    )
 
-
-def loan_balance(db: Session, loan_id: int):
-    loan = db.query(Loan).filter(Loan.id == loan_id).first()
-
-    # SAFETY CHECK
-    if loan is None:
-        return 0  # or return None, but 0 keeps UI stable
-
-    payments = db.query(Payment).filter(Payment.loan_id == loan_id).all()
-
-    principal_paid = sum(p.principal_portion for p in payments)
-    principal_balance = loan.amount - principal_paid
-
-    interest_outstanding = loan.interest_accrued - loan.interest_paid
-
-    return principal_balance + interest_outstanding
+    loan = relationship(
+        "Loan",
+        back_populates="payments"
+    )
 
 
-def is_overdue(loan, balance):
-    due_date = loan.date + timedelta(days=30)
-    return date.today() > due_date and balance > 0
-
+# ==================================
+# TRANSACTION LOGS
+# ==================================
 
 class TransactionLog(Base):
     __tablename__ = "transaction_logs"
 
-    id = Column(Integer, primary_key=True)
-    type = Column(String)  # "loan", "payment"
+    id = Column(
+        Integer,
+        primary_key=True
+    )
+
+    type = Column(String)
+
     amount = Column(Float)
+
     date = Column(Date)
-    loan_id = Column(Integer, ForeignKey("loans.id"))
+
+    loan_id = Column(
+        Integer,
+        ForeignKey("loans.id")
+    )
+
+
+# ==================================
+# BALANCE HELPERS
+# ==================================
+
+def principal_balance(
+    loan: Loan
+):
+    """
+    Remaining principal after all
+    principal repayments.
+    """
+
+    principal_paid = sum(
+        payment.principal_portion
+        for payment in loan.payments
+    )
+
+    return max(
+        0,
+        loan.amount - principal_paid
+    )
+
+
+def interest_outstanding(
+    loan: Loan
+):
+    """
+    Interest generated
+    minus interest repaid.
+    """
+
+    return max(
+        0,
+        loan.interest_accrued
+        - loan.interest_paid
+    )
+
+
+def total_balance(
+    loan: Loan
+):
+    """
+    Full loan exposure.
+    """
+
+    return (
+        principal_balance(loan)
+        + interest_outstanding(loan)
+    )
+
+
+def loan_balance(
+    db: Session,
+    loan_id: int
+):
+
+    loan = (
+        db.query(Loan)
+        .filter(Loan.id == loan_id)
+        .first()
+    )
+
+    if not loan:
+        return 0
+
+    return total_balance(loan)
+
+
+def is_overdue(
+    loan,
+    balance
+):
+
+    if balance <= 0:
+        return False
+
+    due_date = loan.date + timedelta(days=30)
+
+    return date.today() > due_date

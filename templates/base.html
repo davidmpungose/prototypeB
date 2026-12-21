@@ -92,9 +92,22 @@ h2, h3, h4 {
     <!-- Navigation Bar -->
     <nav class="navbar navbar-expand-lg navbar-dark bg-dark shadow-sm">
         <div class="container">
-            <a class="navbar-brand" href="/">
+            <a class="navbar-brand " href="/">
                 <i class="bi bi-cash-stack me-2"></i>Boleka App
             </a>
+
+            {% if user %}
+<div class="d-flex align-items-center ms-auto login-info">
+    <span class="me-3 fw-semibold nav-link ">
+        Logged in as: {{ user.username }}
+    </span>
+
+    <a href="/logout" class="btn btn-secondary btn-sm">
+        Logout
+    </a>
+</div>
+{% endif %}
+
 
             <button class="navbar-toggler" type="button" data-bs-toggle="collapse"
                     data-bs-target="#navbarNav" aria-controls="navbarNav"

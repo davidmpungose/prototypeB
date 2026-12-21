@@ -9,6 +9,39 @@
     </h2>
     <p class="text-muted mb-4">Phone: {{ borrower.phone }}</p>
 
+    <div class="card borrower-card shadow-sm mb-3">
+    <div class="card-body">
+
+        <h5 class="fw-semibold mb-3">
+            Customer Portal
+        </h5>
+
+        <p class="small text-muted mb-2">
+            Share this link with the borrower.
+        </p>
+
+        <div class="input-group">
+
+            <input
+                type="text"
+                class="form-control"
+                value="{{ portal_link }}"
+                readonly
+            >
+
+            <a
+                href="{{ portal_link }}"
+                target="_blank"
+                class="btn btn-outline-primary"
+            >
+                Open
+            </a>
+
+        </div>
+
+    </div>
+</div>
+
     <!-- Total Loans Card -->
     <div class="card borrower-card shadow-sm mb-3">
         <div class="card-body">
@@ -18,17 +51,26 @@
     </div>
 
     <!-- Outstanding Balance Card -->
-    <div class="card borrower-card shadow-sm mb-3">
-        <div class="card-body">
-            <h5 class="fw-semibold mb-2">Total Outstanding Balance</h5>
-            {% if outstanding_balance > 0 %}
-                <p class="fs-4 fw-bold text-danger">E {{ outstanding_balance }}</p>
-            {% else %}
-                <p class="fs-4 fw-bold text-success">E 0</p>
-            {% endif %}
-        </div>
-    </div>
+<!-- Total Balance Card -->
+<div class="card borrower-card shadow-sm mb-3">
+    <div class="card-body">
 
+        <h5 class="fw-semibold mb-2">
+            Total Outstanding Balance
+        </h5>
+
+        {% if total_balance > 0 %}
+            <p class="fs-4 fw-bold text-danger">
+                E {{ "%.2f"|format(total_balance) }}
+            </p>
+        {% else %}
+            <p class="fs-4 fw-bold text-success">
+                E 0.00
+            </p>
+        {% endif %}
+
+    </div>
+</div>
     <!-- Interest Summary Card -->
     {% if active_loan %}
     <div class="card borrower-card shadow-sm mb-3">

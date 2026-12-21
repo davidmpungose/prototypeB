@@ -9,6 +9,10 @@ from starlette.middleware.sessions import SessionMiddleware
 from sqlalchemy.orm import Session
 from sqlalchemy.exc import IntegrityError
 
+from fastapi.responses import StreamingResponse
+
+from services.statement_pdf import generate_loan_statement
+
 
 from database import engine, get_db
 from models import (
@@ -424,60 +428,57 @@ async def customer_portal(
 ):
     borrower = (
         db.query(Borrower)
-        .filter(
-            Borrower.portal_token == portal_token
-        )
+        .filter(Borrower.portal_token == portal_token)
         .first()
     )
 
     if not borrower:
-        return HTMLResponse(
-            "Customer account not found",
-            status_code=404
+        raise HTTPException(
+            status_code=404,
+            detail="Customer account not found"
         )
-
-    active_loan = (
-        db.query(Loan)
-        .filter(
-            Loan.borrower_id == borrower.id,
-            Loan.status == "Active"
-        )
-        .first()
-    )
 
     loans = (
         db.query(Loan)
-        .filter(
-            Loan.borrower_id == borrower.id
-        )
+        .filter(Loan.borrower_id == borrower.id)
+        .order_by(Loan.id.desc())
         .all()
     )
 
+    # Update monthly interest on all loans
+    for loan in loans:
+        apply_monthly_interest(db, loan)
+
+    # Retrieve payments
     payments = (
         db.query(Payment)
-        .join(Loan)
-        .filter(
-            Loan.borrower_id == borrower.id
-        )
+        .join(Loan, Payment.loan_id == Loan.id)
+        .filter(Loan.borrower_id == borrower.id)
         .order_by(Payment.date.desc())
         .all()
     )
 
-    if active_loan:
+    # Calculate balances across all loans
+    principal_due = sum(
+        max(0, principal_balance(loan))
+        for loan in loans
+    )
 
-        apply_monthly_interest(db, active_loan)
+    interest_due = sum(
+        max(0, interest_outstanding(loan))
+        for loan in loans
+    )
 
-        principal_due = principal_balance(active_loan)
+    balance_due = principal_due + interest_due
 
-        interest_due = interest_outstanding(active_loan)
-
-        balance_due = total_balance(active_loan)
-
-    else:
-
-        principal_due = 0
-        interest_due = 0
-        balance_due = 0
+    # Display the most recent loan
+    active_loan = next(
+        (
+            loan for loan in loans
+            if str(loan.status).lower() == "active"
+        ),
+        None
+    )
 
     return templates.TemplateResponse(
         "customer_portal.html",
@@ -486,15 +487,66 @@ async def customer_portal(
             "borrower": borrower,
             "loans": loans,
             "payments": payments,
-
             "active_loan": active_loan,
-
             "principal_balance": principal_due,
             "interest_outstanding": interest_due,
             "balance": balance_due,
         },
     )
-# ----- Loans -----
+
+
+@app.get("/customer/{portal_token}/statement/{loan_id}")
+async def customer_download_statement(
+    portal_token: str,
+    loan_id: int,
+    db: Session = Depends(get_db),
+):
+    borrower = (
+        db.query(Borrower)
+        .filter(Borrower.portal_token == portal_token)
+        .first()
+    )
+
+    if not borrower:
+        raise HTTPException(status_code=404)
+
+    loan = (
+        db.query(Loan)
+        .filter(
+            Loan.id == loan_id,
+            Loan.borrower_id == borrower.id
+        )
+        .first()
+    )
+
+    if not loan:
+        raise HTTPException(status_code=404)
+
+    apply_monthly_interest(db, loan)
+
+    payments = (
+        db.query(Payment)
+        .filter(Payment.loan_id == loan.id)
+        .order_by(Payment.date.asc())
+        .all()
+    )
+
+    pdf = generate_loan_statement(
+        borrower=borrower,
+        loan=loan,
+        payments=payments,
+        principal_due=principal_balance(loan),
+        interest_due=interest_outstanding(loan),
+    )
+
+    return StreamingResponse(
+        pdf,
+        media_type="application/pdf",
+        headers={
+            "Content-Disposition":
+                f'attachment; filename="boleka_statement_{loan.id}.pdf"'
+        }
+    )
 
 
 @app.get("/loans", response_class=HTMLResponse)
@@ -736,6 +788,58 @@ async def pay_loan(
 
             "balance": total_due,
         },
+    )
+
+
+@app.get("/loans/{loan_id}/statement")
+async def officer_download_statement(
+    loan_id: int,
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
+):
+    loan = (
+        db.query(Loan)
+        .join(Borrower, Loan.borrower_id == Borrower.id)
+        .filter(
+            Loan.id == loan_id,
+            Borrower.user_id == user.id
+        )
+        .first()
+    )
+
+    if not loan:
+        raise HTTPException(status_code=404)
+
+    borrower = (
+        db.query(Borrower)
+        .filter(Borrower.id == loan.borrower_id)
+        .first()
+    )
+
+    apply_monthly_interest(db, loan)
+
+    payments = (
+        db.query(Payment)
+        .filter(Payment.loan_id == loan.id)
+        .order_by(Payment.date.asc())
+        .all()
+    )
+
+    pdf = generate_loan_statement(
+        borrower=borrower,
+        loan=loan,
+        payments=payments,
+        principal_due=principal_balance(loan),
+        interest_due=interest_outstanding(loan),
+    )
+
+    return StreamingResponse(
+        pdf,
+        media_type="application/pdf",
+        headers={
+            "Content-Disposition":
+                f'attachment; filename="boleka_statement_{loan.id}.pdf"'
+        }
     )
 
 

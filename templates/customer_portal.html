@@ -194,17 +194,38 @@
 
     </div>
 
-    <!-- Statement Download Placeholder -->
-    <div class="mt-3">
+    <!-- Download Statements -->
+<div class="card shadow-sm mt-3 mb-4">
+    <div class="card-body">
 
-        <button
-            class="btn btn-outline-primary w-100"
-            disabled
-        >
-            Statement Download Coming Soon
-        </button>
+        <h5 class="fw-semibold mb-3">
+            Download Loan Statements
+        </h5>
+
+        {% if loans %}
+
+            {% for loan in loans %}
+
+                <a
+                    href="/customer/{{ borrower.portal_token }}/statement/{{ loan.id }}"
+                    class="btn btn-outline-primary w-100 mb-2"
+                >
+                    Download Statement - Loan #{{ loan.id }}
+                </a>
+
+            {% endfor %}
+
+        {% else %}
+
+            <p class="text-muted">
+                No loan statements available.
+            </p>
+
+        {% endif %}
 
     </div>
+</div>
+
 
 </div>
 

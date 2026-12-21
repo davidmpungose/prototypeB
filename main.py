@@ -7,6 +7,7 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from starlette.middleware.sessions import SessionMiddleware
 from sqlalchemy.orm import Session
+from sqlalchemy.exc import IntegrityError
 
 
 from database import engine, get_db
@@ -217,34 +218,49 @@ async def borrowers_list(
 @app.post("/borrowers/new")
 async def add_borrower(
     request: Request,
+    name: str = Form(...),
+    phone: str = Form(...),
+    id_number: str = Form(...),
     db: Session = Depends(get_db),
     user: User = Depends(get_current_user),
 ):
-    form = await request.form()
 
-    name = form["name"]
-    phone = form["phone"]
-    id_number = form["id_number"]
+    name = name.strip()
+    phone = phone.strip()
+    id_number = id_number.strip().upper()
 
-    existing = (
-        db.query(Borrower)
-        .filter(
-            Borrower.id_number == id_number
-        )
-        .first()
-    )
-
-    if existing:
-
+    # Validate required information
+    if not name or not phone or not id_number:
         return templates.TemplateResponse(
             "add_borrower.html",
             {
                 "request": request,
-                "error":
-                "Borrower already exists with that ID Number."
-            }
+                "error": "All fields are required."
+            },
+            status_code=400
         )
 
+    # Check whether ID number already exists
+    existing_borrower = (
+        db.query(Borrower)
+        .filter(Borrower.id_number == id_number)
+        .first()
+    )
+
+    if existing_borrower:
+        return templates.TemplateResponse(
+            "add_borrower.html",
+            {
+                "request": request,
+                "error": (
+                    "A borrower with this ID number "
+                    "is already registered."
+                )
+            },
+            status_code=409
+        )
+
+    # Create borrower
     borrower = Borrower(
         name=name,
         phone=phone,
@@ -253,14 +269,28 @@ async def add_borrower(
         user_id=user.id
     )
 
-    db.add(borrower)
+    try:
+        db.add(borrower)
+        db.commit()
+        db.refresh(borrower)
 
-    db.commit()
+    except IntegrityError:
+        db.rollback()
 
-    db.refresh(borrower)
+        return templates.TemplateResponse(
+            "add_borrower.html",
+            {
+                "request": request,
+                "error": (
+                    "This ID number is already registered "
+                    "or the borrower could not be saved."
+                )
+            },
+            status_code=409
+        )
 
     return RedirectResponse(
-        "/borrowers",
+        url="/borrowers",
         status_code=303
     )
 

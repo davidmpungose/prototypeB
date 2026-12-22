@@ -32,3 +32,4 @@ apscheduler
 python-multipart
 auth
 itsdangerous
+reportlab

@@ -1,125 +1,743 @@
 {% extends "base.html" %}
 
 {% block content %}
-<div class="container mt-3">
 
-    <h2 class="mb-4">
-        <i class="bi bi-people-fill me-2"></i>Borrowers
-    </h2>
+<style>
 
-    <!-- Add Borrower Button -->
-    <div class="mb-3">
-        <a href="/borrowers/new" class="btn btn-primary w-100">
-            <i class="bi bi-person-plus-fill me-1"></i>Add New Borrower
-        </a>
+/* =========================================
+   BORROWER PORTFOLIO
+========================================= */
+
+.borrowers-header {
+
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+
+    gap: 18px;
+
+    margin-bottom: 26px;
+
+}
+
+.borrowers-title {
+
+    font-size: 1.8rem;
+    font-weight: 800;
+    letter-spacing: -0.04em;
+
+    margin-bottom: 5px;
+
+}
+
+.borrowers-subtitle {
+
+    color: #718096;
+    font-size: 0.92rem;
+
+    margin-bottom: 0;
+
+}
+
+
+/* =========================================
+   SUMMARY CARDS
+========================================= */
+
+.portfolio-summary {
+
+    display: grid;
+
+    grid-template-columns: repeat(2, 1fr);
+
+    gap: 16px;
+
+    margin-bottom: 26px;
+
+}
+
+.summary-card {
+
+    background: #FFFFFF;
+
+    border: 1px solid #E7ECF2;
+
+    border-radius: 18px;
+
+    padding: 22px;
+
+}
+
+.summary-label {
+
+    font-size: 0.85rem;
+
+    color: #718096;
+
+    margin-bottom: 8px;
+
+}
+
+.summary-value {
+
+    font-size: 1.8rem;
+
+    font-weight: 800;
+
+    color: #14283F;
+
+    letter-spacing: -0.04em;
+
+    margin-bottom: 0;
+
+}
+
+
+/* =========================================
+   SEARCH BAR
+========================================= */
+
+.borrower-toolbar {
+
+    background: #FFFFFF;
+
+    border: 1px solid #E7ECF2;
+
+    border-radius: 16px;
+
+    padding: 18px;
+
+    margin-bottom: 24px;
+
+}
+
+.search-wrapper {
+
+    position: relative;
+
+}
+
+.search-wrapper i {
+
+    position: absolute;
+
+    left: 15px;
+
+    top: 50%;
+
+    transform: translateY(-50%);
+
+    color: #718096;
+
+}
+
+.borrower-search {
+
+    padding-left: 44px;
+
+    height: 48px;
+
+}
+
+
+/* =========================================
+   BORROWER CARDS
+========================================= */
+
+.borrower-grid {
+
+    display: grid;
+
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+
+    gap: 18px;
+
+}
+
+.borrower-card-modern {
+
+    background: #FFFFFF;
+
+    border: 1px solid #E7ECF2;
+
+    border-radius: 18px;
+
+    padding: 22px;
+
+    transition: border-color 0.2s ease;
+
+}
+
+.borrower-card-modern:hover {
+
+    border-color: #C8F36B;
+
+}
+
+.borrower-card-header {
+
+    display: flex;
+
+    align-items: flex-start;
+
+    gap: 13px;
+
+    margin-bottom: 20px;
+
+}
+
+.borrower-avatar {
+
+    width: 46px;
+    height: 46px;
+
+    flex-shrink: 0;
+
+    display: flex;
+
+    align-items: center;
+    justify-content: center;
+
+    background: #E9EEF5;
+
+    color: #14283F;
+
+    border-radius: 13px;
+
+    font-size: 1.1rem;
+
+    font-weight: 800;
+
+}
+
+.borrower-name {
+
+    font-size: 1.05rem;
+
+    font-weight: 750;
+
+    color: #14283F;
+
+    margin-bottom: 4px;
+
+}
+
+.borrower-phone {
+
+    font-size: 0.83rem;
+
+    color: #718096;
+
+    margin-bottom: 0;
+
+}
+
+.borrower-id {
+
+    font-size: 0.78rem;
+
+    color: #718096;
+
+    margin-top: 4px;
+
+}
+
+
+/* =========================================
+   FINANCIAL INFORMATION
+========================================= */
+
+.borrower-financials {
+
+    background: #F7F9FC;
+
+    border-radius: 13px;
+
+    padding: 17px;
+
+    margin-bottom: 20px;
+
+}
+
+.financial-label {
+
+    color: #718096;
+
+    font-size: 0.78rem;
+
+    margin-bottom: 5px;
+
+}
+
+.financial-value {
+
+    font-size: 1.05rem;
+
+    font-weight: 750;
+
+    color: #14283F;
+
+    margin-bottom: 0;
+
+}
+
+.financial-value.outstanding {
+
+    color: #D64545;
+
+}
+
+.financial-value.paid {
+
+    color: #16845B;
+
+}
+
+
+/* =========================================
+   ACTION BUTTONS
+========================================= */
+
+.borrower-actions {
+
+    display: flex;
+
+    gap: 10px;
+
+}
+
+.borrower-actions .btn {
+
+    flex: 1;
+
+    font-size: 0.85rem;
+
+}
+
+
+/* =========================================
+   EMPTY STATES
+========================================= */
+
+.empty-state {
+
+    text-align: center;
+
+    background: #FFFFFF;
+
+    border: 1px dashed #DCE4EC;
+
+    border-radius: 18px;
+
+    padding: 55px 20px;
+
+}
+
+.empty-state i {
+
+    font-size: 2.5rem;
+
+    color: #9CAABD;
+
+}
+
+.empty-state h4 {
+
+    margin-top: 18px;
+
+    font-size: 1.15rem;
+
+}
+
+.empty-state p {
+
+    color: #718096;
+
+}
+
+
+/* =========================================
+   RESPONSIVE
+========================================= */
+
+@media (max-width: 767px) {
+
+    .borrower-grid {
+
+        grid-template-columns: 1fr;
+
+    }
+
+    .borrowers-title {
+
+        font-size: 1.5rem;
+
+    }
+
+    .borrowers-header .btn {
+
+        width: 100%;
+
+    }
+
+    .portfolio-summary {
+
+        gap: 10px;
+
+    }
+
+    .summary-card {
+
+        padding: 17px;
+
+    }
+
+    .summary-value {
+
+        font-size: 1.35rem;
+
+    }
+
+    .borrower-card-modern {
+
+        padding: 18px;
+
+    }
+
+}
+
+</style>
+
+
+<!-- =========================================
+     HEADER
+========================================= -->
+
+<div class="borrowers-header">
+
+    <div>
+
+        <h1 class="borrowers-title">
+            Borrower Portfolio
+        </h1>
+
+        <p class="borrowers-subtitle">
+            Manage your customers and their loan accounts.
+        </p>
+
     </div>
 
-    <!-- Borrower Cards -->
-    <div class="borrower-list">
+    <a
+        href="/borrowers/new"
+        class="btn btn-lime"
+    >
+        <i class="bi bi-person-plus me-2"></i>
+        Add Borrower
+    </a>
 
-        {% for b in borrowers %}
-        <div class="card borrower-card shadow-sm">
+</div>
 
-            <div class="card-body">
 
-                <!-- Borrower Name -->
-                <h5 class="fw-semibold mb-1">{{ b.name }}</h5>
-                <p class="text-muted mb-2">Phone: {{ b.phone }}</p>
+<!-- =========================================
+     PORTFOLIO SUMMARY
+========================================= -->
 
-                <!-- Financial Summary -->
-                <div class="row mb-3">
+<div class="portfolio-summary">
 
-                    <div class="col-6">
-                        <p class="small text-muted mb-0">Total Loans</p>
-                        <p class="fw-bold">
-                            {% if b.total_loans > 0 %}
-                                E {{ b.total_loans }}
-                            {% else %}
-                                <span class="text-muted">E 0</span>
-                            {% endif %}
-                        </p>
+    <div class="summary-card">
+
+        <div class="summary-label">
+            Total Borrowers
+        </div>
+
+        <h2 class="summary-value">
+            {{ borrowers|length }}
+        </h2>
+
+    </div>
+
+    <div class="summary-card">
+
+        <div class="summary-label">
+            Total Outstanding
+        </div>
+
+        <h2 class="summary-value">
+            E <span id="portfolioOutstanding">0.00</span>
+        </h2>
+
+    </div>
+
+</div>
+
+
+<!-- =========================================
+     SEARCH
+========================================= -->
+
+<div class="borrower-toolbar">
+
+    <div class="search-wrapper">
+
+        <i class="bi bi-search"></i>
+
+        <input
+            type="search"
+            id="borrowerSearch"
+            class="form-control borrower-search"
+            placeholder="Search by name, phone or ID number..."
+            aria-label="Search borrowers"
+        >
+
+    </div>
+
+</div>
+
+
+<!-- =========================================
+     BORROWER CARDS
+========================================= -->
+
+<div class="borrower-grid" id="borrowerGrid">
+
+    {% for b in borrowers %}
+
+    <div
+        class="borrower-card-modern"
+        data-search="{{ (b.name ~ ' ' ~ b.phone ~ ' ' ~ (b.id_number|default('', true)))|lower }}"
+        data-outstanding="{{ b.outstanding|default(0, true) }}"
+    >
+
+        <div class="borrower-card-header">
+
+            <div class="borrower-avatar">
+                {{ b.name[0]|upper }}
+            </div>
+
+            <div>
+
+                <h5 class="borrower-name">
+                    {{ b.name }}
+                </h5>
+
+                <p class="borrower-phone">
+                    <i class="bi bi-telephone me-1"></i>
+                    {{ b.phone }}
+                </p>
+
+                {% if b.id_number is defined and b.id_number %}
+
+                <p class="borrower-id">
+                    ID: {{ b.id_number }}
+                </p>
+
+                {% endif %}
+
+            </div>
+
+        </div>
+
+
+        <!-- Financial Summary -->
+        <div class="borrower-financials">
+
+            <div class="row g-3">
+
+                <div class="col-6">
+
+                    <div class="financial-label">
+                        Total Loans
                     </div>
 
-                    <div class="col-6">
-                        <p class="small text-muted mb-0">Total Paid</p>
-                        <p class="fw-bold text-success">E {{ b.total_paid }}</p>
-                    </div>
-
-                    <div class="col-12 mt-2">
-                        <p class="small text-muted mb-0">Outstanding</p>
-                        {% if b.outstanding > 0 %}
-                            <p class="fw-bold text-danger">E {{ b.outstanding }}</p>
-                        {% else %}
-                            <p class="fw-bold text-success">E 0</p>
-                        {% endif %}
-                    </div>
+                    <p class="financial-value">
+                        E {{ "{:,.2f}".format(b.total_loans|float) }}
+                    </p>
 
                 </div>
 
-                <!-- Actions -->
-                <div class="d-flex gap-2">
+                <div class="col-6">
 
-                    <a href="/borrowers/{{ b.id }}" 
-                       class="btn btn-outline-primary w-50">
-                        <i class="bi bi-eye me-1"></i>View
-                    </a>
+                    <div class="financial-label">
+                        Total Paid
+                    </div>
 
-                    <a href="/loans/new?borrower_id={{ b.id }}" 
-                       class="btn btn-outline-success w-50">
-                        <i class="bi bi-cash me-1"></i>New Loan
-                    </a>
+                    <p class="financial-value paid">
+                        E {{ "{:,.2f}".format(b.total_paid|float) }}
+                    </p>
+
+                </div>
+
+                <div class="col-12">
+
+                    <div class="financial-label">
+                        Outstanding Balance
+                    </div>
+
+                    {% if b.outstanding > 0 %}
+
+                    <p class="financial-value outstanding">
+                        E {{ "{:,.2f}".format(b.outstanding|float) }}
+                    </p>
+
+                    {% else %}
+
+                    <p class="financial-value paid">
+                        E 0.00
+                    </p>
+
+                    {% endif %}
 
                 </div>
 
             </div>
 
         </div>
-        {% endfor %}
+
+
+        <!-- Actions -->
+        <div class="borrower-actions">
+
+            <a
+                href="/borrowers/{{ b.id }}"
+                class="btn btn-outline-primary"
+            >
+                <i class="bi bi-eye me-1"></i>
+                View Account
+            </a>
+
+            <a
+                href="/loans/new?borrower_id={{ b.id }}"
+                class="btn btn-lime"
+            >
+                <i class="bi bi-plus-circle me-1"></i>
+                New Loan
+            </a>
+
+        </div>
 
     </div>
 
+    {% endfor %}
+
 </div>
 
-<!-- CARD-BASED MOBILE STYLING -->
-<style>
 
-    /* Card spacing */
-    .borrower-card {
-        border-radius: 16px;
-        margin-bottom: 1rem;
-        transition: transform 0.2s ease, box-shadow 0.2s ease;
-    }
+<!-- =========================================
+     EMPTY STATE
+========================================= -->
 
-    .borrower-card:hover {
-        transform: translateY(-3px);
-        box-shadow: 0 6px 16px rgba(75, 60, 251, 0.15);
-    }
+{% if not borrowers %}
 
-    /* Mobile adjustments */
-    @media (max-width: 576px) {
+<div class="empty-state">
 
-        h2 {
-            font-size: 1.3rem;
+    <i class="bi bi-people"></i>
+
+    <h4>No borrowers registered yet</h4>
+
+    <p>
+        Add your first borrower to begin managing loans.
+    </p>
+
+    <a
+        href="/borrowers/new"
+        class="btn btn-primary mt-2"
+    >
+        Add First Borrower
+    </a>
+
+</div>
+
+{% endif %}
+
+
+<div
+    class="empty-state mt-3"
+    id="searchEmpty"
+    style="display:none;"
+>
+
+    <i class="bi bi-search"></i>
+
+    <h4>No matching borrowers</h4>
+
+    <p>
+        Try searching with another name, phone number or ID.
+    </p>
+
+</div>
+
+
+<!-- =========================================
+     JAVASCRIPT
+========================================= -->
+
+<script>
+
+document.addEventListener("DOMContentLoaded", function () {
+
+    const searchInput = document.getElementById("borrowerSearch");
+
+    const cards = document.querySelectorAll(".borrower-card-modern");
+
+    const emptyMessage = document.getElementById("searchEmpty");
+
+    const outstandingDisplay =
+        document.getElementById("portfolioOutstanding");
+
+    // Calculate portfolio outstanding
+    let totalOutstanding = 0;
+
+    cards.forEach(card => {
+
+        const amount = parseFloat(
+            card.dataset.outstanding || "0"
+        );
+
+        if (!isNaN(amount)) {
+            totalOutstanding += amount;
         }
 
-        .borrower-card {
-            padding: 0.5rem;
-        }
+    });
 
-        .borrower-card h5 {
-            font-size: 1.1rem;
-        }
+    outstandingDisplay.textContent =
+        totalOutstanding.toLocaleString("en-SZ", {
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2
+        });
 
-        .borrower-card p {
-            font-size: 0.9rem;
-        }
+    // Live borrower search
+    searchInput.addEventListener("input", function () {
 
-        .btn {
-            font-size: 0.85rem;
-            padding: 10px;
-        }
-    }
+        const query = searchInput.value
+            .toLowerCase()
+            .trim();
 
-</style>
+        let visibleCount = 0;
+
+        cards.forEach(card => {
+
+            const searchText = card.dataset.search || "";
+
+            const matches = searchText.includes(query);
+
+            card.style.display = matches ? "" : "none";
+
+            if (matches) {
+                visibleCount++;
+            }
+
+        });
+
+        emptyMessage.style.display =
+            visibleCount === 0 && cards.length > 0
+                ? "block"
+                : "none";
+
+    });
+
+});
+
+</script>
 
 {% endblock %}

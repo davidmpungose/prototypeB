@@ -37,6 +37,8 @@ def apply_monthly_interest(db, loan):
         + (today.month - loan.last_interest_calc_date.month)
     )
 
+    monthly_rate = loan.interest_rate
+
     if months_elapsed <= 0:
         return
 
@@ -49,7 +51,7 @@ def apply_monthly_interest(db, loan):
 
         monthly_interest = (
             current_principal
-            * loan.interest_rate
+            * monthly_rate
         )
 
         loan.interest_accrued += monthly_interest

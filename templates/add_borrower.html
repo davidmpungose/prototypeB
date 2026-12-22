@@ -1,67 +1,221 @@
 {% extends "base.html" %}
+
 {% block content %}
 
-<div class="container mt-3">
+<style>
 
-    <h2 class="mb-4">
-        <i class="bi bi-person-plus-fill me-2 text-primary"></i>
-        Add Borrower
-    </h2>
+.entry-page {
+    max-width: 850px;
+    margin: 0 auto;
+}
 
-    <div class="card shadow-sm">
-        <div class="card-body">
+.entry-header {
+    margin-bottom: 28px;
+}
 
-            <form method="post">
+.entry-title {
+    font-size: 1.8rem;
+    font-weight: 800;
+    letter-spacing: -0.04em;
+    margin-bottom: 6px;
+}
 
-                <div class="mb-3">
-                    <label class="form-label fw-semibold">
-                        Full Name
-                    </label>
+.entry-subtitle {
+    color: #718096;
+    font-size: 0.9rem;
+    margin-bottom: 0;
+}
 
-                    <input
-                        type="text"
-                        name="name"
-                        class="form-control"
-                        required
-                    >
-                </div>
+.entry-card {
+    background: #FFFFFF;
+    border: 1px solid #E7ECF2;
+    border-radius: 20px;
+    padding: 30px;
+}
 
-                <div class="mb-3">
-                    <label class="form-label fw-semibold">
-                        ID Number
-                    </label>
+.entry-section-title {
+    font-size: 1.05rem;
+    font-weight: 750;
+    margin-bottom: 22px;
+}
 
-                    <input
-                        type="text"
-                        name="id_number"
-                        class="form-control"
-                        required
-                    >
-                </div>
+.entry-icon {
+    width: 48px;
+    height: 48px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #F0F9D9;
+    color: #648B13;
+    border-radius: 14px;
+    font-size: 1.3rem;
+    margin-bottom: 18px;
+}
 
-                <div class="mb-3">
-                    <label class="form-label fw-semibold">
-                        Phone
-                    </label>
+.entry-help {
+    font-size: 0.8rem;
+    color: #718096;
+    margin-top: 6px;
+}
 
-                    <input
-                        type="text"
-                        name="phone"
-                        class="form-control"
-                        required
-                    >
-                </div>
+.entry-actions {
+    display: flex;
+    gap: 12px;
+    margin-top: 26px;
+}
+
+.entry-actions .btn {
+    flex: 1;
+}
+
+@media (max-width: 767px) {
+
+    .entry-title {
+        font-size: 1.45rem;
+    }
+
+    .entry-card {
+        padding: 20px;
+    }
+
+    .entry-actions {
+        flex-direction: column-reverse;
+    }
+
+}
+
+</style>
+
+
+<div class="entry-page">
+
+    <!-- HEADER -->
+    <div class="entry-header">
+
+        <h1 class="entry-title">
+            Add New Borrower
+        </h1>
+
+        <p class="entry-subtitle">
+            Register a customer before creating their first loan.
+        </p>
+
+    </div>
+
+
+    <!-- FORM -->
+    <div class="entry-card">
+
+        <div class="entry-icon">
+            <i class="bi bi-person-plus"></i>
+        </div>
+
+        <h3 class="entry-section-title">
+            Borrower Information
+        </h3>
+
+        {% if error %}
+
+        <div class="alert alert-danger" role="alert">
+            <i class="bi bi-exclamation-circle me-2"></i>
+            {{ error }}
+        </div>
+
+        {% endif %}
+
+        <form
+            method="post"
+            action="/borrowers/new"
+        >
+
+            <!-- NAME -->
+            <div class="mb-4">
+
+                <label for="borrowerName" class="form-label">
+                    Full Name
+                </label>
+
+                <input
+                    type="text"
+                    id="borrowerName"
+                    name="name"
+                    class="form-control"
+                    placeholder="Enter full name"
+                    autocomplete="name"
+                    required
+                >
+
+            </div>
+
+
+            <!-- ID NUMBER -->
+            <div class="mb-4">
+
+                <label for="borrowerId" class="form-label">
+                    National ID Number
+                </label>
+
+                <input
+                    type="text"
+                    id="borrowerId"
+                    name="id_number"
+                    class="form-control"
+                    placeholder="Enter ID number"
+                    autocomplete="off"
+                    required
+                >
+
+                <p class="entry-help">
+                    Each ID number must be unique.
+                    This helps prevent duplicate customer registration.
+                </p>
+
+            </div>
+
+
+            <!-- PHONE -->
+            <div class="mb-4">
+
+                <label for="borrowerPhone" class="form-label">
+                    Phone Number
+                </label>
+
+                <input
+                    type="tel"
+                    id="borrowerPhone"
+                    name="phone"
+                    class="form-control"
+                    placeholder="Enter phone number"
+                    autocomplete="tel"
+                    required
+                >
+
+            </div>
+
+
+            <!-- ACTIONS -->
+            <div class="entry-actions">
+
+                <a
+                    href="/borrowers"
+                    class="btn btn-outline-primary"
+                >
+                    <i class="bi bi-arrow-left me-2"></i>
+                    Cancel
+                </a>
 
                 <button
                     type="submit"
-                    class="btn btn-primary w-100"
+                    class="btn btn-lime"
                 >
+                    <i class="bi bi-check-circle me-2"></i>
                     Save Borrower
                 </button>
 
-            </form>
+            </div>
 
-        </div>
+        </form>
+
     </div>
 
 </div>

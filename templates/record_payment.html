@@ -2,172 +2,628 @@
 
 {% block content %}
 
-<div class="container mt-3">
+<style>
 
-    <h2 class="mb-4">
-        <i class="bi bi-cash-coin me-2 text-success"></i>
-        Record Payment
-    </h2>
+/* =========================================
+   RECORD PAYMENT PAGE
+========================================= */
 
-    <!-- Borrower -->
-    <div class="card shadow-sm mb-3">
-        <div class="card-body">
+.payment-page {
+    max-width: 1200px;
+    margin: 0 auto;
+}
 
-            <h5 class="fw-semibold mb-3">
-                Borrower Details
-            </h5>
+.payment-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 18px;
+    flex-wrap: wrap;
+    margin-bottom: 28px;
+}
 
-            <p>
-                <strong>Name:</strong>
-                {{ borrower.name }}
-            </p>
+.payment-title {
+    font-size: 1.8rem;
+    font-weight: 800;
+    letter-spacing: -0.04em;
+    margin-bottom: 5px;
+}
 
-            <p>
-                <strong>Phone:</strong>
-                {{ borrower.phone }}
+.payment-subtitle {
+    color: #718096;
+    font-size: 0.9rem;
+    margin-bottom: 0;
+}
+
+/* =========================================
+   BORROWER CARD
+========================================= */
+
+.payment-borrower-card {
+    background: #FFFFFF;
+    border: 1px solid #E7ECF2;
+    border-radius: 18px;
+    padding: 22px;
+    margin-bottom: 20px;
+}
+
+.payment-borrower-header {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+}
+
+.payment-borrower-avatar {
+    width: 50px;
+    height: 50px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #E9EEF5;
+    color: #14283F;
+    border-radius: 14px;
+    font-size: 1.2rem;
+    font-weight: 800;
+}
+
+.payment-borrower-name {
+    font-size: 1.1rem;
+    font-weight: 750;
+    margin-bottom: 3px;
+}
+
+.payment-borrower-meta {
+    color: #718096;
+    font-size: 0.83rem;
+    margin-bottom: 0;
+}
+
+/* =========================================
+   BALANCE HERO
+========================================= */
+
+.payment-balance-hero {
+    background: #14283F;
+    color: #FFFFFF;
+    border-radius: 20px;
+    padding: 28px;
+    margin-bottom: 20px;
+}
+
+.payment-balance-label {
+    color: #B8C6D5;
+    font-size: 0.85rem;
+    margin-bottom: 8px;
+}
+
+.payment-balance-value {
+    color: #FFFFFF;
+    font-size: clamp(2rem, 4vw, 3rem);
+    font-weight: 800;
+    letter-spacing: -0.04em;
+    margin-bottom: 8px;
+    overflow-wrap: anywhere;
+}
+
+.payment-balance-description {
+    color: #B8C6D5;
+    font-size: 0.85rem;
+    margin-bottom: 0;
+}
+
+/* =========================================
+   SUMMARY CARDS
+========================================= */
+
+.payment-summary-card {
+    background: #FFFFFF;
+    border: 1px solid #E7ECF2;
+    border-radius: 16px;
+    padding: 20px;
+    height: 100%;
+}
+
+.payment-summary-label {
+    color: #718096;
+    font-size: 0.8rem;
+    margin-bottom: 7px;
+}
+
+.payment-summary-value {
+    color: #14283F;
+    font-size: 1.3rem;
+    font-weight: 800;
+    margin-bottom: 0;
+    overflow-wrap: anywhere;
+}
+
+/* =========================================
+   SECTION CARDS
+========================================= */
+
+.payment-section-card {
+    background: #FFFFFF;
+    border: 1px solid #E7ECF2;
+    border-radius: 18px;
+    padding: 24px;
+    margin-bottom: 20px;
+}
+
+.payment-section-title {
+    font-size: 1.08rem;
+    font-weight: 750;
+    margin-bottom: 18px;
+}
+
+/* =========================================
+   ALLOCATION PREVIEW
+========================================= */
+
+.allocation-preview {
+    background: #F7F9FC;
+    border-radius: 14px;
+    padding: 20px;
+}
+
+.allocation-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 13px;
+    font-size: 0.88rem;
+}
+
+.allocation-row:last-child {
+    margin-bottom: 0;
+}
+
+.allocation-label {
+    color: #718096;
+}
+
+.allocation-value {
+    color: #14283F;
+    font-weight: 750;
+    text-align: right;
+}
+
+.allocation-total {
+    border-top: 1px solid #DCE4EC;
+    padding-top: 14px;
+    margin-top: 14px;
+}
+
+/* =========================================
+   RESPONSIVE
+========================================= */
+
+@media (max-width: 767px) {
+
+    .payment-title {
+        font-size: 1.45rem;
+    }
+
+    .payment-balance-hero {
+        padding: 24px;
+    }
+
+    .payment-section-card {
+        padding: 18px;
+    }
+
+    .payment-summary-card {
+        padding: 17px;
+    }
+
+    .payment-summary-value {
+        font-size: 1.15rem;
+    }
+
+}
+
+</style>
+
+
+<div class="payment-page">
+
+    <!-- =====================================
+         HEADER
+    ====================================== -->
+
+    <div class="payment-header">
+
+        <div>
+
+            <h1 class="payment-title">
+                Record Payment
+            </h1>
+
+            <p class="payment-subtitle">
+                Record a repayment and review its allocation.
             </p>
 
         </div>
+
+        <a
+            href="/loans/{{ loan.id }}"
+            class="btn btn-outline-primary"
+        >
+            <i class="bi bi-arrow-left me-1"></i>
+            Back to Loan
+        </a>
+
     </div>
 
-    <!-- Loan Summary -->
-    <div class="card shadow-sm mb-3">
-        <div class="card-body">
 
-            <h5 class="fw-semibold mb-3">
-                Current Loan Position
-            </h5>
+    <!-- =====================================
+         BORROWER INFORMATION
+    ====================================== -->
 
-            <div class="row">
+    <div class="payment-borrower-card">
 
-                <div class="col-md-6 mb-3">
-                    <small class="text-muted">
-                        Original Principal
-                    </small>
+        <div class="payment-borrower-header">
 
-                    <p class="fw-bold">
-                        E {{ "%.2f"|format(loan.amount) }}
-                    </p>
-                </div>
+            <div class="payment-borrower-avatar">
+                {{ borrower.name[0]|upper }}
+            </div>
 
-                <div class="col-md-6 mb-3">
-                    <small class="text-muted">
-                        Annual Rate
-                    </small>
+            <div>
 
-                    <p class="fw-bold">
-                        {{ "%.2f"|format(loan.interest_rate * 100) }}%
-                    </p>
-                </div>
+                <h3 class="payment-borrower-name">
+                    {{ borrower.name }}
+                </h3>
 
-                <div class="col-md-6 mb-3">
-                    <small class="text-muted">
-                        Principal Outstanding
-                    </small>
+                <p class="payment-borrower-meta">
+                    <i class="bi bi-telephone me-1"></i>
+                    {{ borrower.phone }}
+                </p>
 
-                    <p class="fw-bold text-danger">
-                        E {{ "%.2f"|format(principal_balance) }}
-                    </p>
-                </div>
-
-                <div class="col-md-6 mb-3">
-                    <small class="text-muted">
-                        Interest Outstanding
-                    </small>
-
-                    <p class="fw-bold text-danger">
-                        E {{ "%.2f"|format(interest_outstanding) }}
-                    </p>
-                </div>
+                <p class="payment-borrower-meta">
+                    Loan #{{ loan.id }}
+                </p>
 
             </div>
 
-            <hr>
+        </div>
 
-            <h4 class="text-danger">
-                Total Due:
-                E {{ "%.2f"|format(balance) }}
-            </h4>
+    </div>
+
+
+    <!-- =====================================
+         TOTAL BALANCE
+    ====================================== -->
+
+    <div class="payment-balance-hero">
+
+        <div class="payment-balance-label">
+            Current Outstanding Balance
+        </div>
+
+        <h2 class="payment-balance-value">
+            E {{ "{:,.2f}".format(balance|float) }}
+        </h2>
+
+        <p class="payment-balance-description">
+            Principal outstanding plus unpaid interest.
+        </p>
+
+    </div>
+
+
+    <!-- =====================================
+         FINANCIAL SUMMARY
+    ====================================== -->
+
+    <div class="row g-3 mb-4">
+
+        <div class="col-6 col-lg-3">
+
+            <div class="payment-summary-card">
+
+                <div class="payment-summary-label">
+                    Original Principal
+                </div>
+
+                <h3 class="payment-summary-value">
+                    E {{ "{:,.2f}".format(loan.amount|float) }}
+                </h3>
+
+            </div>
 
         </div>
+
+        <div class="col-6 col-lg-3">
+
+            <div class="payment-summary-card">
+
+                <div class="payment-summary-label">
+                    Monthly Interest Rate
+                </div>
+
+                <h3 class="payment-summary-value">
+                    {{ "%.2f"|format(loan.interest_rate * 100) }}%
+                </h3>
+
+            </div>
+
+        </div>
+
+        <div class="col-6 col-lg-3">
+
+            <div class="payment-summary-card">
+
+                <div class="payment-summary-label">
+                    Principal Outstanding
+                </div>
+
+                <h3 class="payment-summary-value">
+                    E {{ "{:,.2f}".format(principal_balance|float) }}
+                </h3>
+
+            </div>
+
+        </div>
+
+        <div class="col-6 col-lg-3">
+
+            <div class="payment-summary-card">
+
+                <div class="payment-summary-label">
+                    Interest Outstanding
+                </div>
+
+                <h3 class="payment-summary-value">
+                    E {{ "{:,.2f}".format(interest_outstanding|float) }}
+                </h3>
+
+            </div>
+
+        </div>
+
     </div>
 
-    <!-- Allocation Rule -->
-    <div class="alert alert-info">
 
-        <strong>Repayment Rule</strong>
+    <!-- =====================================
+         PAYMENT FORM AND PREVIEW
+    ====================================== -->
 
-        <ul class="mb-0 mt-2">
-            <li>Interest is settled first.</li>
-            <li>Remaining funds reduce principal.</li>
-            <li>Future interest is calculated on the remaining principal balance.</li>
-        </ul>
+    <div class="row g-4">
 
-    </div>
+        <!-- PAYMENT FORM -->
+        <div class="col-12 col-lg-6">
 
-    <!-- Payment Form -->
-    <div class="card shadow-sm">
-        <div class="card-body">
+            <div class="payment-section-card">
 
-            <form method="post" action="/record_payment">
+                <h3 class="payment-section-title">
+                    <i class="bi bi-cash-coin me-2"></i>
+                    Payment Details
+                </h3>
 
-                <input
-                    type="hidden"
-                    name="loan_id"
-                    value="{{ loan.id }}"
+                <form
+                    method="post"
+                    action="/record_payment"
+                    id="paymentForm"
                 >
 
-                <div class="mb-3">
-
-                    <label class="form-label">
-                        Amount (E)
-                    </label>
-
                     <input
-                        type="number"
-                        step="0.01"
-                        min="0.01"
-                        name="amount"
-                        class="form-control"
-                        required
+                        type="hidden"
+                        name="loan_id"
+                        value="{{ loan.id }}"
                     >
+
+                    <div class="mb-3">
+
+                        <label class="form-label" for="paymentAmount">
+                            Payment Amount (E)
+                        </label>
+
+                        <input
+                            type="number"
+                            id="paymentAmount"
+                            name="amount"
+                            step="0.01"
+                            min="0.01"
+                            class="form-control"
+                            placeholder="Enter amount"
+                            required
+                        >
+
+                    </div>
+
+                    <div class="mb-3">
+
+                        <label class="form-label" for="paymentDate">
+                            Payment Date
+                        </label>
+
+                        <input
+                            type="date"
+                            id="paymentDate"
+                            name="date"
+                            class="form-control"
+                            required
+                        >
+
+                    </div>
+
+                    <button
+                        type="submit"
+                        class="btn btn-lime w-100"
+                    >
+                        <i class="bi bi-check-circle me-2"></i>
+                        Save Payment
+                    </button>
+
+                </form>
+
+            </div>
+
+        </div>
+
+
+        <!-- ALLOCATION PREVIEW -->
+        <div class="col-12 col-lg-6">
+
+            <div class="payment-section-card">
+
+                <h3 class="payment-section-title">
+                    <i class="bi bi-calculator me-2"></i>
+                    Payment Allocation Preview
+                </h3>
+
+                <div class="allocation-preview">
+
+                    <div class="allocation-row">
+
+                        <span class="allocation-label">
+                            Payment Amount
+                        </span>
+
+                        <span
+                            class="allocation-value"
+                            id="previewPayment"
+                        >
+                            E 0.00
+                        </span>
+
+                    </div>
+
+                    <div class="allocation-row">
+
+                        <span class="allocation-label">
+                            Interest Settled
+                        </span>
+
+                        <span
+                            class="allocation-value"
+                            id="previewInterest"
+                        >
+                            E 0.00
+                        </span>
+
+                    </div>
+
+                    <div class="allocation-row">
+
+                        <span class="allocation-label">
+                            Principal Reduction
+                        </span>
+
+                        <span
+                            class="allocation-value"
+                            id="previewPrincipal"
+                        >
+                            E 0.00
+                        </span>
+
+                    </div>
+
+                    <div class="allocation-row allocation-total">
+
+                        <span class="allocation-label">
+                            Estimated Remaining Balance
+                        </span>
+
+                        <span
+                            class="allocation-value"
+                            id="previewBalance"
+                        >
+                            E {{ "{:,.2f}".format(balance|float) }}
+                        </span>
+
+                    </div>
 
                 </div>
 
-                <div class="mb-3">
+                <p class="small text-muted mt-3 mb-0">
+                    This preview uses the currently displayed balances.
+                    The final allocation is calculated when the payment
+                    is saved.
+                </p>
 
-                    <label class="form-label">
-                        Payment Date
-                    </label>
-
-                    <input
-                        type="date"
-                        name="date"
-                        class="form-control"
-                        required
-                    >
-
-                </div>
-
-                <button
-                    type="submit"
-                    class="btn btn-success w-100"
-                >
-                    Save Payment
-                </button>
-
-            </form>
+            </div>
 
         </div>
-    </div>
 
-    <a
-        href="/loans/{{ loan.id }}"
-        class="btn btn-secondary w-100 mt-3"
-    >
-        Back To Loan
-    </a>
+    </div>
 
 </div>
+
+
+<!-- =====================================
+     PAYMENT ALLOCATION JAVASCRIPT
+====================================== -->
+
+<script>
+
+document.addEventListener("DOMContentLoaded", function () {
+
+    const amountInput = document.getElementById("paymentAmount");
+
+    const interestOutstanding =
+        Number({{ interest_outstanding|float|tojson }});
+
+    const principalOutstanding =
+        Number({{ principal_balance|float|tojson }});
+
+    const currentBalance =
+        interestOutstanding + principalOutstanding;
+
+    const money = (value) => {
+
+        return "E " + Number(value).toLocaleString("en-SZ", {
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2
+        });
+
+    };
+
+    function updatePreview() {
+
+        const paymentAmount = Math.max(
+            0,
+            Number(amountInput.value) || 0
+        );
+
+        const interestPayment = Math.min(
+            paymentAmount,
+            interestOutstanding
+        );
+
+        const principalPayment = Math.min(
+            Math.max(0, paymentAmount - interestPayment),
+            principalOutstanding
+        );
+
+        const remainingBalance = Math.max(
+            0,
+            currentBalance - interestPayment - principalPayment
+        );
+
+        document.getElementById(
+            "previewPayment"
+        ).textContent = money(paymentAmount);
+
+        document.getElementById(
+            "previewInterest"
+        ).textContent = money(interestPayment);
+
+        document.getElementById(
+            "previewPrincipal"
+        ).textContent = money(principalPayment);
+
+        document.getElementById(
+            "previewBalance"
+        ).textContent = money(remainingBalance);
+
+    }
+
+    amountInput.addEventListener("input", updatePreview);
+
+});
+
+</script>
 
 {% endblock %}

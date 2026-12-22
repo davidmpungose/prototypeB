@@ -44,10 +44,50 @@ app = FastAPI()
 app.add_middleware(SessionMiddleware, secret_key="supersecretkey")
 
 app.mount("/static", StaticFiles(directory="static"), name="static")
-templates = Jinja2Templates(directory="templates")
 
+
+def inject_current_user(request: Request):
+
+    user_id = request.session.get("user_id")
+
+    if not user_id:
+        return {"user": None}
+
+    db_generator = get_db()
+
+    db = next(db_generator)
+
+    try:
+
+        user = (
+            db.query(User)
+            .filter(User.id == user_id)
+            .first()
+        )
+
+        if not user:
+            return {"user": None}
+
+        return {
+            "user": {
+                "id": user.id,
+                "username": user.username
+            }
+        }
+
+    finally:
+
+        db_generator.close()
+
+
+templates = Jinja2Templates(
+    directory="templates",
+    context_processors=[inject_current_user]
+)
 
 # ----- Dashboard helpers -----
+
+
 def total_borrowers(db: Session, user: User):
     return db.query(Borrower).filter(Borrower.user_id == user.id).count()
 
@@ -493,6 +533,149 @@ async def customer_portal(
             "balance": balance_due,
         },
     )
+
+
+@app.get("/customer/{portal_token}/summary")
+async def customer_account_summary(
+    portal_token: str,
+    db: Session = Depends(get_db),
+):
+
+    # Find borrower
+    borrower = (
+        db.query(Borrower)
+        .filter(
+            Borrower.portal_token == portal_token
+        )
+        .first()
+    )
+
+    if not borrower:
+        raise HTTPException(
+            status_code=404,
+            detail="Customer account not found"
+        )
+
+    # Retrieve all loans belonging to borrower
+    loans = (
+        db.query(Loan)
+        .filter(
+            Loan.borrower_id == borrower.id
+        )
+        .order_by(Loan.id.desc())
+        .all()
+    )
+
+    # Update monthly interest
+    for loan in loans:
+        apply_monthly_interest(db, loan)
+
+    # Retrieve payment history
+    payments = (
+        db.query(Payment)
+        .join(
+            Loan,
+            Payment.loan_id == Loan.id
+        )
+        .filter(
+            Loan.borrower_id == borrower.id
+        )
+        .order_by(
+            Payment.date.desc(),
+            Payment.id.desc()
+        )
+        .all()
+    )
+
+    # Calculate balances for each loan
+    loan_summaries = []
+
+    total_principal = 0
+    total_interest = 0
+
+    for loan in loans:
+
+        loan_principal = max(
+            0,
+            principal_balance(loan)
+        )
+
+        loan_interest = max(
+            0,
+            interest_outstanding(loan)
+        )
+
+        loan_total = loan_principal + loan_interest
+
+        total_principal += loan_principal
+        total_interest += loan_interest
+
+        loan_summaries.append({
+            "id": loan.id,
+            "status": loan.status,
+            "monthly_interest_rate": round(
+                float(loan.interest_rate) * 100,
+                2
+            ),
+            "original_amount": round(
+                float(loan.amount),
+                2
+            ),
+            "principal_balance": round(
+                float(loan_principal),
+                2
+            ),
+            "interest_outstanding": round(
+                float(loan_interest),
+                2
+            ),
+            "total_balance": round(
+                float(loan_total),
+                2
+            ),
+        })
+
+    # Return current account information
+    return {
+
+        "principal_balance": round(
+            float(total_principal),
+            2
+        ),
+
+        "interest_outstanding": round(
+            float(total_interest),
+            2
+        ),
+
+        "balance": round(
+            float(total_principal + total_interest),
+            2
+        ),
+
+        "loans": loan_summaries,
+
+        "payments": [
+            {
+                "id": payment.id,
+                "loan_id": payment.loan_id,
+                "date": str(payment.date),
+                "amount": round(
+                    float(payment.amount),
+                    2
+                ),
+                "interest_portion": round(
+                    float(payment.interest_portion or 0),
+                    2
+                ),
+                "principal_portion": round(
+                    float(payment.principal_portion or 0),
+                    2
+                ),
+            }
+            for payment in payments
+        ],
+    }
 
 
 @app.get("/customer/{portal_token}/statement/{loan_id}")

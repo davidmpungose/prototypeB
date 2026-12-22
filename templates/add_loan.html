@@ -1,86 +1,364 @@
 {% extends "base.html" %}
+
 {% block content %}
 
-<div class="container mt-3">
+<style>
 
-    <h2 class="mb-4">
-        <i class="bi bi-plus-circle me-2"></i>Add Loan
-    </h2>
+.loan-entry-page {
+    max-width: 950px;
+    margin: 0 auto;
+}
 
-    <div class="card shadow-sm">
-        <div class="card-body">
+.loan-entry-header {
+    margin-bottom: 28px;
+}
 
-            <form method="post">
+.loan-entry-title {
+    font-size: 1.8rem;
+    font-weight: 800;
+    letter-spacing: -0.04em;
+    margin-bottom: 6px;
+}
 
-                <!-- Borrower -->
-                <div class="mb-3">
-                    <label class="form-label fw-semibold">Borrower</label>
-                    <select name="borrower_id" class="form-select" required>
-                        {% for b in borrowers %}
-                        <option value="{{ b.id }}">{{ b.name }}</option>
-                        {% endfor %}
-                    </select>
+.loan-entry-subtitle {
+    color: #718096;
+    font-size: 0.9rem;
+    margin-bottom: 0;
+}
+
+.loan-entry-card {
+    background: #FFFFFF;
+    border: 1px solid #E7ECF2;
+    border-radius: 20px;
+    padding: 30px;
+    margin-bottom: 20px;
+}
+
+.loan-entry-section-title {
+    font-size: 1.05rem;
+    font-weight: 750;
+    margin-bottom: 22px;
+}
+
+.loan-entry-icon {
+    width: 48px;
+    height: 48px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #F0F9D9;
+    color: #648B13;
+    border-radius: 14px;
+    font-size: 1.3rem;
+    margin-bottom: 18px;
+}
+
+.loan-entry-help {
+    font-size: 0.8rem;
+    color: #718096;
+    margin-top: 6px;
+}
+
+.loan-preview {
+    background: #14283F;
+    color: #FFFFFF;
+    border-radius: 18px;
+    padding: 25px;
+    margin-bottom: 20px;
+}
+
+.loan-preview-label {
+    color: #B8C6D5;
+    font-size: 0.85rem;
+    margin-bottom: 8px;
+}
+
+.loan-preview-value {
+    color: #FFFFFF;
+    font-size: 2rem;
+    font-weight: 800;
+    margin-bottom: 0;
+}
+
+.loan-preview-note {
+    color: #B8C6D5;
+    font-size: 0.8rem;
+    margin-top: 10px;
+    margin-bottom: 0;
+}
+
+.loan-entry-actions {
+    display: flex;
+    gap: 12px;
+    margin-top: 26px;
+}
+
+.loan-entry-actions .btn {
+    flex: 1;
+}
+
+@media (max-width: 767px) {
+
+    .loan-entry-title {
+        font-size: 1.45rem;
+    }
+
+    .loan-entry-card {
+        padding: 20px;
+    }
+
+    .loan-entry-actions {
+        flex-direction: column-reverse;
+    }
+
+}
+
+</style>
+
+
+<div class="loan-entry-page">
+
+    <!-- HEADER -->
+    <div class="loan-entry-header">
+
+        <h1 class="loan-entry-title">
+            Create New Loan
+        </h1>
+
+        <p class="loan-entry-subtitle">
+            Issue a loan and define its monthly interest terms.
+        </p>
+
+    </div>
+
+
+    <!-- FORM -->
+    <div class="loan-entry-card">
+
+        <div class="loan-entry-icon">
+            <i class="bi bi-wallet2"></i>
+        </div>
+
+        <h3 class="loan-entry-section-title">
+            Loan Information
+        </h3>
+
+        {% if error %}
+
+        <div class="alert alert-danger" role="alert">
+            {{ error }}
+        </div>
+
+        {% endif %}
+
+        <form method="post" action="/loans/new">
+
+            <!-- BORROWER -->
+            <div class="mb-4">
+
+                <label for="loanBorrower" class="form-label">
+                    Select Borrower
+                </label>
+
+                <select
+                    id="loanBorrower"
+                    name="borrower_id"
+                    class="form-select"
+                    required
+                >
+
+                    <option value="">
+                        Choose a registered borrower
+                    </option>
+
+                    {% for b in borrowers %}
+
+                    <option
+                        value="{{ b.id }}"
+                        {% if request.query_params.get('borrower_id') == (b.id|string) %}
+                        selected
+                        {% endif %}
+                    >
+                        {{ b.name }}
+                    </option>
+
+                    {% endfor %}
+
+                </select>
+
+                <p class="loan-entry-help">
+                    Borrowers must be registered before receiving a loan.
+                </p>
+
+            </div>
+
+
+            <div class="row g-3">
+
+                <!-- AMOUNT -->
+                <div class="col-12 col-md-6">
+
+                    <div class="mb-4">
+
+                        <label for="loanAmount" class="form-label">
+                            Loan Amount (E)
+                        </label>
+
+                        <input
+                            type="number"
+                            id="loanAmount"
+                            name="amount"
+                            class="form-control"
+                            min="0.01"
+                            step="0.01"
+                            placeholder="Enter loan amount"
+                            required
+                        >
+
+                    </div>
+
                 </div>
 
-                <!-- Amount -->
-                <div class="mb-3">
-                    <label class="form-label fw-semibold">Amount (E)</label>
-                    <input type="number" name="amount" class="form-control" required>
+
+                <!-- INTEREST -->
+                <div class="col-12 col-md-6">
+
+                    <div class="mb-4">
+
+                        <label for="loanInterest" class="form-label">
+                            Monthly Interest Rate (%)
+                        </label>
+
+                        <input
+                            type="number"
+                            id="loanInterest"
+                            name="interest_rate"
+                            class="form-control"
+                            min="0"
+                            max="100"
+                            step="0.01"
+                            placeholder="Example: 20"
+                            required
+                        >
+
+                        <p class="loan-entry-help">
+                            Enter 20 for 20% monthly interest.
+                        </p>
+
+                    </div>
+
                 </div>
 
-                <!-- Interest Rate -->
-                <div class="mb-3">
-                    <label class="form-label fw-semibold">Interest Rate (%)</label>
-                    <input type="number" step="0.01" name="interest_rate" class="form-control" placeholder="e.g. 20" required>
-                    <small class="text-muted">Enter annual interest rate (e.g., 20 for 20%)</small>
+            </div>
+
+
+            <!-- DATE -->
+            <div class="mb-4">
+
+                <label for="loanDate" class="form-label">
+                    Loan Issue Date
+                </label>
+
+                <input
+                    type="date"
+                    id="loanDate"
+                    name="date"
+                    class="form-control"
+                    required
+                >
+
+            </div>
+
+
+            <!-- PREVIEW -->
+            <div class="loan-preview">
+
+                <div class="loan-preview-label">
+                    Estimated First Month's Interest
                 </div>
 
-                <!-- Date -->
-                <div class="mb-3">
-                    <label class="form-label fw-semibold">Date</label>
-                    <input type="date" name="date" class="form-control" required>
-                </div>
+                <h3
+                    class="loan-preview-value"
+                    id="monthlyInterestPreview"
+                >
+                    E 0.00
+                </h3>
 
-                <!-- Save Button -->
-                <button type="submit" class="btn btn-primary w-100">
-                    <i class="bi bi-check-circle me-1"></i>Save Loan
+                <p class="loan-preview-note">
+                    Calculated using the original principal and
+                    monthly interest rate. Future interest will
+                    depend on the remaining principal.
+                </p>
+
+            </div>
+
+
+            <!-- ACTIONS -->
+            <div class="loan-entry-actions">
+
+                <a
+                    href="/loans"
+                    class="btn btn-outline-primary"
+                >
+                    <i class="bi bi-arrow-left me-2"></i>
+                    Cancel
+                </a>
+
+                <button
+                    type="submit"
+                    class="btn btn-lime"
+                >
+                    <i class="bi bi-check-circle me-2"></i>
+                    Save Loan
                 </button>
 
-            </form>
+            </div>
 
-            <!-- Back Button -->
-            <a href="javascript:history.back()" class="btn btn-secondary w-100 mt-3">
-                <i class="bi bi-arrow-left me-1"></i>Back
-            </a>
+        </form>
 
-        </div>
     </div>
 
 </div>
 
-<!-- MOBILE OPTIMIZATION -->
-<style>
-    @media (max-width: 576px) {
 
-        h2 {
-            font-size: 1.3rem;
-        }
+<script>
 
-        .form-label {
-            font-size: 0.95rem;
-        }
+document.addEventListener("DOMContentLoaded", function () {
 
-        .form-control,
-        .form-select {
-            padding: 10px;
-            font-size: 0.95rem;
-        }
+    const amountInput = document.getElementById("loanAmount");
 
-        button.btn {
-            padding: 12px;
-            font-size: 1rem;
-        }
+    const interestInput = document.getElementById("loanInterest");
+
+    const preview = document.getElementById("monthlyInterestPreview");
+
+    function updateInterestPreview() {
+
+        const principal = Math.max(
+            0,
+            Number(amountInput.value) || 0
+        );
+
+        const rate = Math.max(
+            0,
+            Number(interestInput.value) || 0
+        );
+
+        const monthlyInterest = principal * (rate / 100);
+
+        preview.textContent =
+            "E " + monthlyInterest.toLocaleString("en-SZ", {
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2
+            });
+
     }
-</style>
+
+    amountInput.addEventListener("input", updateInterestPreview);
+
+    interestInput.addEventListener("input", updateInterestPreview);
+
+});
+
+</script>
 
 {% endblock %}

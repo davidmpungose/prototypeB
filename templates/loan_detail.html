@@ -2,278 +2,315 @@
 
 {% block content %}
 
-<div class="container mt-3">
+<style>
 
-    <h2 class="mb-4">
-        <i class="bi bi-journal-text me-2"></i>
-        Loan Details
-    </h2>
+/* =========================================
+   LOAN DETAILS PAGE
+========================================= */
 
-    <!-- Borrower -->
-    <div class="card shadow-sm mb-3 loan-card">
-        <div class="card-body">
+.loan-detail-page {
+    max-width: 1450px;
+    margin: 0 auto;
+}
 
-            <h5 class="fw-semibold mb-3">
-                <i class="bi bi-person-circle me-2"></i>
-                Borrower Information
-            </h5>
+.loan-detail-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 18px;
+    margin-bottom: 28px;
+}
 
-            <p><strong>Name:</strong> {{ borrower.name }}</p>
-            <p><strong>Phone:</strong> {{ borrower.phone }}</p>
+.loan-detail-title {
+    font-size: 1.8rem;
+    font-weight: 800;
+    letter-spacing: -0.04em;
+    margin-bottom: 5px;
+}
 
-        </div>
-    </div>
+.loan-detail-subtitle {
+    color: #718096;
+    font-size: 0.9rem;
+    margin-bottom: 0;
+}
 
-    <!-- Loan Summary -->
-    <div class="card shadow-sm mb-3 loan-card">
-        <div class="card-body">
+.loan-header-actions {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+}
 
-            <h5 class="fw-semibold mb-3">
-                <i class="bi bi-file-earmark-text me-2"></i>
-                Loan Summary
-            </h5>
+/* =========================================
+   FINANCIAL HERO
+========================================= */
 
-            <div class="row">
+.loan-financial-hero {
+    background: #14283F;
+    color: #FFFFFF;
+    border-radius: 20px;
+    padding: 30px;
+    margin-bottom: 26px;
+    position: relative;
+    overflow: hidden;
+}
 
-                <div class="col-md-6 mb-3">
-                    <p class="small text-muted mb-0">
-                        Original Principal
-                    </p>
+.loan-financial-hero::after {
+    content: "";
+    position: absolute;
+    width: 240px;
+    height: 240px;
+    border-radius: 50%;
+    background: rgba(200,243,107,0.08);
+    right: -70px;
+    top: -90px;
+    pointer-events: none;
+}
 
-                    <p class="fw-bold">
-                        E {{ "%.2f"|format(loan.amount) }}
-                    </p>
-                </div>
+.loan-hero-label {
+    color: #B8C6D5;
+    font-size: 0.86rem;
+    margin-bottom: 8px;
+}
 
-                <div class="col-md-6 mb-3">
-                    <p class="small text-muted mb-0">
-                        Date Issued
-                    </p>
+.loan-hero-value {
+    color: #FFFFFF;
+    font-size: clamp(2rem, 4vw, 3rem);
+    font-weight: 800;
+    letter-spacing: -0.04em;
+    margin-bottom: 10px;
+    overflow-wrap: anywhere;
+}
 
-                    <p class="fw-bold">
-                        {{ loan.date }}
-                    </p>
-                </div>
+.loan-hero-description {
+    color: #B8C6D5;
+    font-size: 0.86rem;
+    margin-bottom: 0;
+}
+
+/* =========================================
+   SUMMARY CARDS
+========================================= */
+
+.loan-summary-card {
+    background: #FFFFFF;
+    border: 1px solid #E7ECF2;
+    border-radius: 18px;
+    padding: 22px;
+    height: 100%;
+}
+
+.loan-summary-label {
+    color: #718096;
+    font-size: 0.83rem;
+    margin-bottom: 8px;
+}
+
+.loan-summary-value {
+    color: #14283F;
+    font-size: 1.65rem;
+    font-weight: 800;
+    margin-bottom: 0;
+    overflow-wrap: anywhere;
+}
+
+/* =========================================
+   SECTION CARDS
+========================================= */
+
+.loan-section-card {
+    background: #FFFFFF;
+    border: 1px solid #E7ECF2;
+    border-radius: 18px;
+    padding: 24px;
+    margin-bottom: 20px;
+}
+
+.loan-section-title {
+    font-size: 1.08rem;
+    font-weight: 750;
+    margin-bottom: 20px;
+}
+
+.loan-detail-label {
+    color: #718096;
+    font-size: 0.8rem;
+    margin-bottom: 5px;
+}
+
+.loan-detail-value {
+    color: #14283F;
+    font-size: 1rem;
+    font-weight: 700;
+    margin-bottom: 0;
+}
+
+/* =========================================
+   STATUS BADGES
+========================================= */
+
+.loan-status {
+    display: inline-block;
+    border-radius: 999px;
+    padding: 7px 12px;
+    font-size: 0.76rem;
+    font-weight: 700;
+}
+
+.status-active {
+    background: #E3F7EC;
+    color: #167347;
+}
+
+.status-overdue {
+    background: #FDE8E8;
+    color: #B42323;
+}
+
+.status-paid {
+    background: #E9EEF5;
+    color: #14283F;
+}
+
+.status-other {
+    background: #F1F5F9;
+    color: #64748B;
+}
+
+/* =========================================
+   PAYMENT HISTORY
+========================================= */
+
+.loan-payment-item {
+    border: 1px solid #E7ECF2;
+    border-radius: 13px;
+    padding: 18px;
+    margin-bottom: 12px;
+}
+
+.loan-payment-item:last-child {
+    margin-bottom: 0;
+}
+
+.loan-payment-amount {
+    font-size: 1.1rem;
+    font-weight: 800;
+    color: #14283F;
+}
+
+.loan-payment-date {
+    color: #718096;
+    font-size: 0.82rem;
+}
+
+.loan-payment-breakdown {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 20px;
+    margin-top: 14px;
+}
+
+.payment-breakdown-item {
+    font-size: 0.84rem;
+}
+
+.payment-breakdown-label {
+    color: #718096;
+    display: block;
+    margin-bottom: 3px;
+}
+
+.payment-breakdown-value {
+    color: #14283F;
+    font-weight: 700;
+}
+
+/* =========================================
+   RESPONSIVE
+========================================= */
+
+@media (max-width: 767px) {
+
+    .loan-detail-title {
+        font-size: 1.45rem;
+    }
+
+    .loan-header-actions {
+        width: 100%;
+    }
+
+    .loan-header-actions .btn {
+        flex: 1;
+    }
+
+    .loan-financial-hero {
+        padding: 24px;
+    }
+
+    .loan-section-card {
+        padding: 18px;
+    }
+
+    .loan-summary-card {
+        padding: 18px;
+    }
+
+    .loan-summary-value {
+        font-size: 1.4rem;
+    }
+
+}
+
+</style>
 
 
-                <div class="col-md-6 mb-3">
-                    <p class="small text-muted mb-0">
-                        Monthly Rate
-                    </p>
+<div class="loan-detail-page">
 
-                    <p class="fw-bold">
-                        {{ "%.2f"|format(loan.interest_rate * 100) }}%
-                    </p>
-                </div>
+    <!-- =====================================
+         HEADER
+    ====================================== -->
 
-                <div class="col-md-6 mb-3">
-                    <p class="small text-muted mb-0">
-                        Status
-                    </p>
+    <div class="loan-detail-header">
 
-                    {% if loan.status == "Active" %}
-                        <span class="badge bg-success">
-                            Active
-                        </span>
-                    {% elif loan.status == "Overdue" %}
-                        <span class="badge bg-danger">
-                            Overdue
-                        </span>
-                    {% elif loan.status == "Paid" %}
-                        <span class="badge bg-primary">
-                            Paid
-                        </span>
-                    {% else %}
-                        <span class="badge bg-secondary">
-                            {{ loan.status }}
-                        </span>
-                    {% endif %}
-                </div>
+        <div>
 
-            </div>
+            <h1 class="loan-detail-title">
+                Loan #{{ loan.id }}
+            </h1>
 
-        </div>
-    </div>
-
-    <!-- Principal -->
-    <div class="card shadow-sm mb-3 loan-card">
-        <div class="card-body">
-
-            <h5 class="fw-semibold mb-3">
-                Principal Position
-            </h5>
-
-            <div class="row">
-
-                <div class="col-md-6 mb-3">
-
-                    <p class="small text-muted mb-0">
-                        Principal Outstanding
-                    </p>
-
-                    <p class="fw-bold text-danger">
-                        E {{ "%.2f"|format(principal_balance) }}
-                    </p>
-
-                </div>
-
-                <div class="col-md-6 mb-3">
-
-                    <p class="small text-muted mb-0">
-                        Total Received
-                    </p>
-
-                    <p class="fw-bold text-success">
-                        E {{ "%.2f"|format(money_received) }}
-                    </p>
-
-                </div>
-
-            </div>
-
-        </div>
-    </div>
-
-    <!-- Interest -->
-    <div class="card shadow-sm mb-3 loan-card">
-        <div class="card-body">
-
-            <h5 class="fw-semibold mb-3">
-                Interest Position
-            </h5>
-
-            <div class="row">
-
-                <div class="col-md-6 mb-3">
-
-                    <p class="small text-muted mb-0">
-                        Interest Accrued
-                    </p>
-
-                    <p class="fw-bold text-danger">
-                        E {{ "%.2f"|format(loan.interest_accrued) }}
-                    </p>
-
-                </div>
-
-                <div class="col-md-6 mb-3">
-
-                    <p class="small text-muted mb-0">
-                        Interest Paid
-                    </p>
-
-                    <p class="fw-bold text-success">
-                        E {{ "%.2f"|format(loan.interest_paid) }}
-                    </p>
-
-                </div>
-
-                <div class="col-md-12">
-
-                    <p class="small text-muted mb-0">
-                        Interest Outstanding
-                    </p>
-
-                    <p class="fw-bold text-danger">
-                        E {{ "%.2f"|format(interest_outstanding) }}
-                    </p>
-
-                </div>
-
-            </div>
-
-        </div>
-        <a
-    href="/loans/{{ loan.id }}/statement"
-    class="btn btn-outline-primary w-100 mb-3"
->
-    Download Loan Statement (PDF)
-</a>
-
-    </div>
-
-    <!-- Total Balance -->
-    <div class="card shadow-sm mb-3 loan-card">
-        <div class="card-body">
-
-            <h5 class="fw-semibold mb-3">
-                Total Exposure
-            </h5>
-
-            <p class="small text-muted mb-0">
-                Total Balance Due
+            <p class="loan-detail-subtitle">
+                Loan account overview and repayment activity.
             </p>
 
-            <p class="display-6 fw-bold text-danger">
-                E {{ "%.2f"|format(balance) }}
-            </p>
-
         </div>
-    </div>
 
-    <!-- Payment Button -->
-    {% if loan.status != "Paid" %}
-    <a
-        href="/loans/{{ loan.id }}/pay"
-        class="btn btn-success w-100 mb-3"
-    >
-        <i class="bi bi-cash me-1"></i>
-        Record Payment
-    </a>
-    {% endif %}
+        <div class="loan-header-actions">
 
-    <!-- History -->
-    <div class="card shadow-sm loan-card">
+            <a
+                href="/loans"
+                class="btn btn-outline-primary"
+            >
+                <i class="bi bi-arrow-left me-1"></i>
+                Back
+            </a>
 
-        <div class="card-body">
+            <a
+                href="/loans/{{ loan.id }}/statement"
+                class="btn btn-outline-primary"
+            >
+                <i class="bi bi-file-earmark-pdf me-1"></i>
+                Download PDF
+            </a>
 
-            <h5 class="fw-semibold mb-3">
-                Payment History
-            </h5>
+            {% if loan.status != "Paid" %}
 
-            {% if payments %}
-
-                {% for p in payments %}
-
-                <div class="payment-card mb-3 p-3">
-
-                    <div class="row">
-
-                        <div class="col-md-4">
-                            <strong>Total Payment</strong>
-                            <br>
-                            E {{ "%.2f"|format(p.amount) }}
-                        </div>
-
-                        <div class="col-md-4">
-                            <strong>Interest Portion</strong>
-                            <br>
-                            E {{ "%.2f"|format(p.interest_portion) }}
-                        </div>
-
-                        <div class="col-md-4">
-                            <strong>Principal Portion</strong>
-                            <br>
-                            E {{ "%.2f"|format(p.principal_portion) }}
-                        </div>
-
-                    </div>
-
-                    <hr>
-
-                    <small class="text-muted">
-                        {{ p.date }}
-                    </small>
-
-                </div>
-
-                {% endfor %}
-
-            {% else %}
-
-                <p class="text-muted">
-                    No payments recorded yet.
-                </p>
+            <a
+                href="/loans/{{ loan.id }}/pay"
+                class="btn btn-lime"
+            >
+                <i class="bi bi-cash-coin me-1"></i>
+                Record Payment
+            </a>
 
             {% endif %}
 
@@ -281,26 +318,332 @@
 
     </div>
 
-    <a
-        href="/loans"
-        class="btn btn-secondary w-100 mt-3"
-    >
-        Back to Loans
-    </a>
+
+    <!-- =====================================
+         TOTAL BALANCE
+    ====================================== -->
+
+    <div class="loan-financial-hero">
+
+        <div class="loan-hero-label">
+            Total Outstanding Balance
+        </div>
+
+        <h2 class="loan-hero-value">
+            E {{ "{:,.2f}".format(balance|float) }}
+        </h2>
+
+        <p class="loan-hero-description">
+            Outstanding principal plus unpaid accrued interest.
+        </p>
+
+    </div>
+
+
+    <!-- =====================================
+         FINANCIAL SUMMARY
+    ====================================== -->
+
+    <div class="row g-3 mb-4">
+
+        <div class="col-12 col-md-4">
+
+            <div class="loan-summary-card">
+
+                <div class="loan-summary-label">
+                    Principal Outstanding
+                </div>
+
+                <h3 class="loan-summary-value">
+                    E {{ "{:,.2f}".format(principal_balance|float) }}
+                </h3>
+
+            </div>
+
+        </div>
+
+        <div class="col-12 col-md-4">
+
+            <div class="loan-summary-card">
+
+                <div class="loan-summary-label">
+                    Interest Outstanding
+                </div>
+
+                <h3 class="loan-summary-value">
+                    E {{ "{:,.2f}".format(interest_outstanding|float) }}
+                </h3>
+
+            </div>
+
+        </div>
+
+        <div class="col-12 col-md-4">
+
+            <div class="loan-summary-card">
+
+                <div class="loan-summary-label">
+                    Total Repayments Received
+                </div>
+
+                <h3 class="loan-summary-value">
+                    E {{ "{:,.2f}".format(money_received|float) }}
+                </h3>
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+    <!-- =====================================
+         LOAN INFORMATION
+    ====================================== -->
+
+    <div class="loan-section-card">
+
+        <h3 class="loan-section-title">
+            <i class="bi bi-file-earmark-text me-2"></i>
+            Loan Information
+        </h3>
+
+        <div class="row g-4">
+
+            <div class="col-6 col-md-3">
+
+                <div class="loan-detail-label">
+                    Borrower
+                </div>
+
+                <p class="loan-detail-value">
+                    {{ borrower.name }}
+                </p>
+
+            </div>
+
+            <div class="col-6 col-md-3">
+
+                <div class="loan-detail-label">
+                    Phone
+                </div>
+
+                <p class="loan-detail-value">
+                    {{ borrower.phone }}
+                </p>
+
+            </div>
+
+            <div class="col-6 col-md-3">
+
+                <div class="loan-detail-label">
+                    Original Principal
+                </div>
+
+                <p class="loan-detail-value">
+                    E {{ "{:,.2f}".format(loan.amount|float) }}
+                </p>
+
+            </div>
+
+            <div class="col-6 col-md-3">
+
+                <div class="loan-detail-label">
+                    Date Issued
+                </div>
+
+                <p class="loan-detail-value">
+                    {{ loan.date }}
+                </p>
+
+            </div>
+
+            <div class="col-6 col-md-3">
+
+                <div class="loan-detail-label">
+                    Monthly Interest Rate
+                </div>
+
+                <p class="loan-detail-value">
+                    {{ "%.2f"|format(loan.interest_rate * 100) }}%
+                </p>
+
+            </div>
+
+            <div class="col-6 col-md-3">
+
+                <div class="loan-detail-label">
+                    Loan Status
+                </div>
+
+                {% if loan.status == "Active" %}
+
+                <span class="loan-status status-active">
+                    Active
+                </span>
+
+                {% elif loan.status == "Overdue" %}
+
+                <span class="loan-status status-overdue">
+                    Overdue
+                </span>
+
+                {% elif loan.status == "Paid" %}
+
+                <span class="loan-status status-paid">
+                    Paid
+                </span>
+
+                {% else %}
+
+                <span class="loan-status status-other">
+                    {{ loan.status }}
+                </span>
+
+                {% endif %}
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+    <!-- =====================================
+         INTEREST BREAKDOWN
+    ====================================== -->
+
+    <div class="loan-section-card">
+
+        <h3 class="loan-section-title">
+            <i class="bi bi-percent me-2"></i>
+            Interest Breakdown
+        </h3>
+
+        <div class="row g-4">
+
+            <div class="col-12 col-md-4">
+
+                <div class="loan-detail-label">
+                    Total Interest Accrued
+                </div>
+
+                <p class="loan-detail-value text-danger">
+                    E {{ "{:,.2f}".format(loan.interest_accrued|float) }}
+                </p>
+
+            </div>
+
+            <div class="col-12 col-md-4">
+
+                <div class="loan-detail-label">
+                    Interest Paid
+                </div>
+
+                <p class="loan-detail-value text-success">
+                    E {{ "{:,.2f}".format(loan.interest_paid|float) }}
+                </p>
+
+            </div>
+
+            <div class="col-12 col-md-4">
+
+                <div class="loan-detail-label">
+                    Interest Outstanding
+                </div>
+
+                <p class="loan-detail-value">
+                    E {{ "{:,.2f}".format(interest_outstanding|float) }}
+                </p>
+
+            </div>
+
+        </div>
+
+        <div class="alert alert-info mt-4 mb-0">
+
+            <i class="bi bi-info-circle me-2"></i>
+
+            Monthly interest is calculated on the remaining
+            principal balance. Payments settle outstanding
+            interest first, with any remainder reducing principal.
+
+        </div>
+
+    </div>
+
+
+    <!-- =====================================
+         PAYMENT HISTORY
+    ====================================== -->
+
+    <div class="loan-section-card">
+
+        <h3 class="loan-section-title">
+            <i class="bi bi-clock-history me-2"></i>
+            Payment History
+        </h3>
+
+        {% if payments %}
+
+            {% for p in payments %}
+
+            <div class="loan-payment-item">
+
+                <div class="d-flex justify-content-between align-items-start gap-3">
+
+                    <div class="loan-payment-amount">
+                        E {{ "{:,.2f}".format(p.amount|float) }}
+                    </div>
+
+                    <div class="loan-payment-date">
+                        {{ p.date }}
+                    </div>
+
+                </div>
+
+                <div class="loan-payment-breakdown">
+
+                    <div class="payment-breakdown-item">
+
+                        <span class="payment-breakdown-label">
+                            Interest Portion
+                        </span>
+
+                        <span class="payment-breakdown-value">
+                            E {{ "{:,.2f}".format((p.interest_portion or 0)|float) }}
+                        </span>
+
+                    </div>
+
+                    <div class="payment-breakdown-item">
+
+                        <span class="payment-breakdown-label">
+                            Principal Portion
+                        </span>
+
+                        <span class="payment-breakdown-value">
+                            E {{ "{:,.2f}".format((p.principal_portion or 0)|float) }}
+                        </span>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+            {% endfor %}
+
+        {% else %}
+
+        <p class="text-muted">
+            No payments have been recorded for this loan.
+        </p>
+
+        {% endif %}
+
+    </div>
 
 </div>
-
-<style>
-
-.loan-card{
-    border-radius:16px;
-}
-
-.payment-card{
-    background:#f8f9fa;
-    border-radius:12px;
-}
-
-</style>
 
 {% endblock %}

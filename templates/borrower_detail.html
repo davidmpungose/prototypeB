@@ -1,233 +1,767 @@
 {% extends "base.html" %}
+
 {% block content %}
 
-<div class="container mt-3">
+<style>
 
-    <!-- Borrower Header -->
-    <h2 class="mb-1">
-        <i class="bi bi-person-circle me-2 text-primary"></i>{{ borrower.name }}
-    </h2>
-    <p class="text-muted mb-4">Phone: {{ borrower.phone }}</p>
+/* =========================================
+   BORROWER DETAIL PAGE
+========================================= */
 
-    <div class="card borrower-card shadow-sm mb-3">
-    <div class="card-body">
+.borrower-page {
+    max-width: 1400px;
+    margin: 0 auto;
+}
 
-        <h5 class="fw-semibold mb-3">
-            Customer Portal
-        </h5>
+.borrower-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 20px;
+    flex-wrap: wrap;
+    margin-bottom: 28px;
+}
 
-        <p class="small text-muted mb-2">
-            Share this link with the borrower.
-        </p>
+.borrower-profile {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+}
 
-        <div class="input-group">
+.borrower-avatar-large {
+    width: 62px;
+    height: 62px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #E9EEF5;
+    color: #14283F;
+    border-radius: 17px;
+    font-size: 1.7rem;
+    font-weight: 800;
+}
 
-            <input
-                type="text"
-                class="form-control"
-                value="{{ portal_link }}"
-                readonly
-            >
+.borrower-page-title {
+    font-size: 1.65rem;
+    font-weight: 800;
+    letter-spacing: -0.04em;
+    margin-bottom: 4px;
+}
+
+.borrower-meta {
+    color: #718096;
+    font-size: 0.87rem;
+    margin-bottom: 0;
+}
+
+.borrower-header-actions {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+/* =========================================
+   FINANCIAL HERO
+========================================= */
+
+.borrower-financial-hero {
+    background: #14283F;
+    border-radius: 20px;
+    padding: 28px;
+    color: #FFFFFF;
+    margin-bottom: 24px;
+}
+
+.borrower-hero-label {
+    font-size: 0.88rem;
+    color: #B8C6D5;
+    margin-bottom: 8px;
+}
+
+.borrower-hero-value {
+    font-size: clamp(2rem, 4vw, 3rem);
+    font-weight: 800;
+    color: #FFFFFF;
+    letter-spacing: -0.04em;
+    margin-bottom: 8px;
+    overflow-wrap: anywhere;
+}
+
+.borrower-hero-description {
+    font-size: 0.85rem;
+    color: #B8C6D5;
+    margin-bottom: 0;
+}
+
+/* =========================================
+   SUMMARY CARDS
+========================================= */
+
+.borrower-summary-card {
+    background: #FFFFFF;
+    border: 1px solid #E7ECF2;
+    border-radius: 17px;
+    padding: 22px;
+    height: 100%;
+}
+
+.borrower-summary-label {
+    color: #718096;
+    font-size: 0.83rem;
+    margin-bottom: 8px;
+}
+
+.borrower-summary-value {
+    color: #14283F;
+    font-size: 1.6rem;
+    font-weight: 800;
+    margin-bottom: 0;
+    overflow-wrap: anywhere;
+}
+
+/* =========================================
+   SECTION CARDS
+========================================= */
+
+.borrower-section-card {
+    background: #FFFFFF;
+    border: 1px solid #E7ECF2;
+    border-radius: 18px;
+    padding: 24px;
+    margin-bottom: 20px;
+}
+
+.borrower-section-title {
+    font-size: 1.08rem;
+    font-weight: 750;
+    margin-bottom: 18px;
+}
+
+.borrower-detail-label {
+    color: #718096;
+    font-size: 0.8rem;
+    margin-bottom: 5px;
+}
+
+.borrower-detail-value {
+    color: #14283F;
+    font-size: 1rem;
+    font-weight: 700;
+    margin-bottom: 0;
+}
+
+/* =========================================
+   CUSTOMER PORTAL
+========================================= */
+
+.portal-link-wrapper {
+    display: flex;
+    gap: 10px;
+}
+
+.portal-link-wrapper .form-control {
+    min-width: 0;
+    background: #F7F9FC;
+}
+
+.portal-description {
+    font-size: 0.85rem;
+    color: #718096;
+    margin-bottom: 16px;
+}
+
+/* =========================================
+   PAYMENT HISTORY
+========================================= */
+
+.payment-history-item {
+    border: 1px solid #E7ECF2;
+    border-radius: 13px;
+    padding: 17px;
+    margin-bottom: 12px;
+}
+
+.payment-history-item:last-child {
+    margin-bottom: 0;
+}
+
+.payment-amount {
+    font-size: 1.05rem;
+    font-weight: 800;
+    color: #14283F;
+}
+
+.payment-date {
+    color: #718096;
+    font-size: 0.82rem;
+}
+
+.payment-breakdown {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 18px;
+    margin-top: 12px;
+    font-size: 0.84rem;
+}
+
+/* =========================================
+   RESPONSIVE
+========================================= */
+
+@media (max-width: 767px) {
+
+    .borrower-page-title {
+        font-size: 1.35rem;
+    }
+
+    .borrower-avatar-large {
+        width: 52px;
+        height: 52px;
+    }
+
+    .borrower-header-actions {
+        width: 100%;
+    }
+
+    .borrower-header-actions .btn {
+        flex: 1;
+    }
+
+    .borrower-financial-hero {
+        padding: 23px;
+    }
+
+    .borrower-section-card {
+        padding: 18px;
+    }
+
+    .portal-link-wrapper {
+        flex-direction: column;
+    }
+
+    .portal-link-wrapper .btn {
+        width: 100%;
+    }
+
+}
+
+</style>
+
+
+<div class="borrower-page">
+
+    <!-- =====================================
+         HEADER
+    ====================================== -->
+
+    <div class="borrower-header">
+
+        <div class="borrower-profile">
+
+            <div class="borrower-avatar-large">
+                {{ borrower.name[0]|upper }}
+            </div>
+
+            <div>
+
+                <h1 class="borrower-page-title">
+                    {{ borrower.name }}
+                </h1>
+
+                <p class="borrower-meta">
+                    <i class="bi bi-telephone me-1"></i>
+                    {{ borrower.phone }}
+                </p>
+
+                {% if borrower.id_number %}
+
+                <p class="borrower-meta">
+                    <i class="bi bi-person-vcard me-1"></i>
+                    ID: {{ borrower.id_number }}
+                </p>
+
+                {% endif %}
+
+            </div>
+
+        </div>
+
+        <div class="borrower-header-actions">
 
             <a
-                href="{{ portal_link }}"
-                target="_blank"
+                href="/borrowers"
                 class="btn btn-outline-primary"
             >
-                Open
+                <i class="bi bi-arrow-left me-1"></i>
+                Back
+            </a>
+
+            <a
+                href="/loans/new?borrower_id={{ borrower.id }}"
+                class="btn btn-lime"
+            >
+                <i class="bi bi-plus-circle me-1"></i>
+                New Loan
             </a>
 
         </div>
 
     </div>
-</div>
 
-    <!-- Total Loans Card -->
-    <div class="card borrower-card shadow-sm mb-3">
-        <div class="card-body">
-            <h5 class="fw-semibold mb-2">Total Loans</h5>
-            <p class="fs-4 fw-bold">E {{ total_loans }}</p>
-        </div>
-    </div>
 
-    <!-- Outstanding Balance Card -->
-<!-- Total Balance Card -->
-<div class="card borrower-card shadow-sm mb-3">
-    <div class="card-body">
+    <!-- =====================================
+         OUTSTANDING BALANCE
+    ====================================== -->
 
-        <h5 class="fw-semibold mb-2">
+    <div class="borrower-financial-hero">
+
+        <div class="borrower-hero-label">
             Total Outstanding Balance
-        </h5>
+        </div>
 
-        {% if total_balance > 0 %}
-            <p class="fs-4 fw-bold text-danger">
-                E {{ "%.2f"|format(total_balance) }}
-            </p>
-        {% else %}
-            <p class="fs-4 fw-bold text-success">
-                E 0.00
-            </p>
-        {% endif %}
+        <h2 class="borrower-hero-value">
+            E {{ "{:,.2f}".format(total_balance|float) }}
+        </h2>
+
+        <p class="borrower-hero-description">
+            Principal and outstanding interest.
+        </p>
 
     </div>
-</div>
-    <!-- Interest Summary Card -->
-    {% if active_loan %}
-    <div class="card borrower-card shadow-sm mb-3">
-        <div class="card-body">
 
-            <h5 class="fw-semibold mb-3">Interest Summary</h5>
 
-            <div class="row">
+    <!-- =====================================
+         FINANCIAL SUMMARY
+    ====================================== -->
 
-                <div class="col-6 mb-3">
-                    <p class="small text-muted mb-0">Interest Rate</p>
-                    <p class="fw-bold">{{ active_loan.interest_rate * 100 }}%</p>
+    <div class="row g-3 mb-4">
+
+        <div class="col-12 col-md-4">
+
+            <div class="borrower-summary-card">
+
+                <div class="borrower-summary-label">
+                    Total Loans Issued
                 </div>
 
-                <div class="col-6 mb-3">
-                    <p class="small text-muted mb-0">Interest Accrued</p>
-                    <p class="fw-bold text-danger">E {{ active_loan.interest_accrued }}</p>
-                </div>
-
-                <div class="col-6 mb-3">
-                    <p class="small text-muted mb-0">Interest Paid</p>
-                    <p class="fw-bold text-success">E {{ active_loan.interest_paid }}</p>
-                </div>
-
-                <div class="col-6 mb-3">
-                    <p class="small text-muted mb-0">Interest Outstanding</p>
-                    <p class="fw-bold text-danger">
-                        E {{ active_loan.interest_accrued - active_loan.interest_paid }}
-                    </p>
-                </div>
-
-                <div class="col-12 mb-3">
-                    <p class="small text-muted mb-0">Principal Outstanding</p>
-                    {% if principal_balance > 0 %}
-                        <p class="fw-bold text-danger">E {{ principal_balance }}</p>
-                    {% else %}
-                        <p class="fw-bold text-success">E 0</p>
-                    {% endif %}
-                </div>
+                <h3 class="borrower-summary-value">
+                    E {{ "{:,.2f}".format(total_loans|float) }}
+                </h3>
 
             </div>
 
         </div>
+
+        <div class="col-12 col-md-4">
+
+            <div class="borrower-summary-card">
+
+                <div class="borrower-summary-label">
+                    Principal Outstanding
+                </div>
+
+                <h3 class="borrower-summary-value">
+                    E {{ "{:,.2f}".format(principal_balance|float) }}
+                </h3>
+
+            </div>
+
+        </div>
+
+        <div class="col-12 col-md-4">
+
+            <div class="borrower-summary-card">
+
+                <div class="borrower-summary-label">
+                    Interest Outstanding
+                </div>
+
+                <h3 class="borrower-summary-value">
+                    E {{ "{:,.2f}".format(interest_outstanding|float) }}
+                </h3>
+
+            </div>
+
+        </div>
+
     </div>
+
+
+    <!-- =====================================
+         CUSTOMER PORTAL
+    ====================================== -->
+
+    <div class="borrower-section-card">
+
+        <h3 class="borrower-section-title">
+            <i class="bi bi-link-45deg me-2"></i>
+            Customer Portal
+        </h3>
+
+        <p class="portal-description">
+            Share this secure account link with the borrower.
+        </p>
+
+        <div class="portal-link-wrapper">
+
+            <input
+                type="text"
+                id="customerPortalLink"
+                class="form-control"
+                value="{{ portal_link }}"
+                readonly
+                aria-label="Customer portal link"
+            >
+
+            <button
+                type="button"
+                id="copyPortalLink"
+                class="btn btn-outline-primary"
+            >
+                <i class="bi bi-clipboard me-1"></i>
+                Copy
+            </button>
+
+            <a
+                href="{{ portal_link }}"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="btn btn-lime"
+            >
+                <i class="bi bi-box-arrow-up-right me-1"></i>
+                Open
+            </a>
+
+        </div>
+
+        <p
+            id="copyPortalMessage"
+            class="small text-success mt-2 mb-0"
+            aria-live="polite"
+        ></p>
+
+    </div>
+
+
+    <!-- =====================================
+         INTEREST SUMMARY
+    ====================================== -->
+
+    {% if active_loan %}
+
+    <div class="borrower-section-card">
+
+        <h3 class="borrower-section-title">
+            <i class="bi bi-percent me-2"></i>
+            Monthly Interest Summary
+        </h3>
+
+        <div class="row g-4">
+
+            <div class="col-6 col-md-3">
+
+                <div class="borrower-detail-label">
+                    Monthly Interest Rate
+                </div>
+
+                <p class="borrower-detail-value">
+                    {{ "%.2f"|format(active_loan.interest_rate * 100) }}%
+                </p>
+
+            </div>
+
+            <div class="col-6 col-md-3">
+
+                <div class="borrower-detail-label">
+                    Interest Accrued
+                </div>
+
+                <p class="borrower-detail-value">
+                    E {{ "{:,.2f}".format(active_loan.interest_accrued|float) }}
+                </p>
+
+            </div>
+
+            <div class="col-6 col-md-3">
+
+                <div class="borrower-detail-label">
+                    Interest Paid
+                </div>
+
+                <p class="borrower-detail-value text-success">
+                    E {{ "{:,.2f}".format(active_loan.interest_paid|float) }}
+                </p>
+
+            </div>
+
+            <div class="col-6 col-md-3">
+
+                <div class="borrower-detail-label">
+                    Interest Outstanding
+                </div>
+
+                <p class="borrower-detail-value text-danger">
+                    E {{ "{:,.2f}".format(interest_outstanding|float) }}
+                </p>
+
+            </div>
+
+        </div>
+
+    </div>
+
     {% endif %}
 
-    <!-- Record Payment Card -->
-    <div class="card borrower-card shadow-sm mb-3">
-        <div class="card-body">
 
-            <h5 class="fw-semibold mb-3">Record Payment</h5>
+    <!-- =====================================
+         MAIN CONTENT
+    ====================================== -->
 
-            {% if active_loan %}
-            <form method="post" action="/record_payment">
+    <div class="row g-4">
 
-                <input type="hidden" name="loan_id" value="{{ active_loan.id }}">
+        <!-- RECORD PAYMENT -->
+        <div class="col-12 col-lg-5">
 
-                <div class="mb-3">
-                    <label class="form-label fw-semibold">Amount (E)</label>
-                    <input type="number" step="0.01" name="amount" class="form-control" required>
-                </div>
+            <div class="borrower-section-card">
 
-                <div class="mb-3">
-                    <label class="form-label fw-semibold">Date</label>
-                    <input type="date" name="date" class="form-control" required>
-                </div>
+                <h3 class="borrower-section-title">
+                    <i class="bi bi-cash-coin me-2"></i>
+                    Record Payment
+                </h3>
 
-                <button class="btn btn-primary w-100">
-                    <i class="bi bi-check-circle me-1"></i>Save Payment
-                </button>
+                {% if active_loan %}
 
-            </form>
-            {% else %}
-                <p class="text-muted fst-italic">No active loan available.</p>
-            {% endif %}
+                <form
+                    method="post"
+                    action="/record_payment"
+                >
+
+                    <input
+                        type="hidden"
+                        name="loan_id"
+                        value="{{ active_loan.id }}"
+                    >
+
+                    <div class="mb-3">
+
+                        <label class="form-label">
+                            Payment Amount (E)
+                        </label>
+
+                        <input
+                            type="number"
+                            name="amount"
+                            step="0.01"
+                            min="0.01"
+                            class="form-control"
+                            placeholder="Enter payment amount"
+                            required
+                        >
+
+                    </div>
+
+                    <div class="mb-3">
+
+                        <label class="form-label">
+                            Payment Date
+                        </label>
+
+                        <input
+                            type="date"
+                            name="date"
+                            class="form-control"
+                            required
+                        >
+
+                    </div>
+
+                    <button
+                        type="submit"
+                        class="btn btn-primary w-100"
+                    >
+                        <i class="bi bi-check-circle me-2"></i>
+                        Save Payment
+                    </button>
+
+                </form>
+
+                {% else %}
+
+                <p class="text-muted">
+                    No active loan available for payment recording.
+                </p>
+
+                {% endif %}
+
+            </div>
 
         </div>
+
+
+        <!-- PAYMENT HISTORY -->
+        <div class="col-12 col-lg-7">
+
+            <div class="borrower-section-card">
+
+                <h3 class="borrower-section-title">
+                    <i class="bi bi-clock-history me-2"></i>
+                    Payment History
+                </h3>
+
+                {% if payments %}
+
+                    {% for p in payments %}
+
+                    <div class="payment-history-item">
+
+                        <div class="d-flex justify-content-between align-items-start gap-3">
+
+                            <div class="payment-amount">
+                                E {{ "{:,.2f}".format(p.amount|float) }}
+                            </div>
+
+                            <div class="payment-date">
+                                {{ p.date }}
+                            </div>
+
+                        </div>
+
+                        <div class="payment-breakdown">
+
+                            <span>
+                                <strong>Principal:</strong>
+                                E {{ "{:,.2f}".format((p.principal_portion or 0)|float) }}
+                            </span>
+
+                            <span>
+                                <strong>Interest:</strong>
+                                E {{ "{:,.2f}".format((p.interest_portion or 0)|float) }}
+                            </span>
+
+                        </div>
+
+                    </div>
+
+                    {% endfor %}
+
+                {% else %}
+
+                <p class="text-muted">
+                    No payments have been recorded yet.
+                </p>
+
+                {% endif %}
+
+            </div>
+
+        </div>
+
     </div>
 
-    <!-- Payment History Card -->
-    <div class="card borrower-card shadow-sm mb-3">
-        <div class="card-body">
 
-            <h5 class="fw-semibold mb-3">Payment History</h5>
+    <!-- =====================================
+         LOAN STATEMENTS
+    ====================================== -->
 
-            {% if payments %}
-                {% for p in payments %}
-                <div class="payment-card mb-3 p-3 rounded shadow-sm">
+    <div class="borrower-section-card">
 
-                    <p class="mb-1"><strong>Total Paid:</strong> E {{ p.amount }}</p>
-                    <p class="mb-1"><strong>Principal Portion:</strong> E {{ p.principal_portion }}</p>
-                    <p class="mb-1"><strong>Interest Portion:</strong> E {{ p.interest_portion }}</p>
-                    <p class="mb-1"><strong>Date:</strong> {{ p.date.strftime('%Y-%m-%d') }}</p>
+        <h3 class="borrower-section-title">
+            <i class="bi bi-file-earmark-pdf me-2"></i>
+            Loan Statements
+        </h3>
+
+        {% if loans %}
+
+            <div class="row g-3">
+
+                {% for loan in loans %}
+
+                <div class="col-12 col-md-6">
+
+                    <div class="border rounded-3 p-3">
+
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+
+                            <strong>
+                                Loan #{{ loan.id }}
+                            </strong>
+
+                            <span class="badge bg-light text-dark">
+                                {{ loan.status }}
+                            </span>
+
+                        </div>
+
+                        <a
+                            href="/loans/{{ loan.id }}/statement"
+                            class="btn btn-outline-primary w-100"
+                        >
+                            <i class="bi bi-download me-2"></i>
+                            Download PDF Statement
+                        </a>
+
+                    </div>
 
                 </div>
+
                 {% endfor %}
-            {% else %}
-                <p class="text-muted fst-italic">No payments recorded yet.</p>
-            {% endif %}
 
-        </div>
+            </div>
+
+        {% else %}
+
+            <p class="text-muted">
+                No loan statements available.
+            </p>
+
+        {% endif %}
+
     </div>
-
-    <!-- Back Button -->
-    <a href="/borrowers" class="btn btn-secondary w-100">
-        <i class="bi bi-arrow-left me-1"></i>Back to Borrowers
-    </a>
 
 </div>
 
-<!-- CARD-BASED MOBILE STYLING -->
-<style>
 
-    .borrower-card {
-        border-radius: 16px;
-        transition: transform 0.2s ease, box-shadow 0.2s ease;
+<script>
+
+document.addEventListener("DOMContentLoaded", function () {
+
+    const copyButton = document.getElementById("copyPortalLink");
+
+    const linkInput = document.getElementById("customerPortalLink");
+
+    const message = document.getElementById("copyPortalMessage");
+
+    if (!copyButton || !linkInput) {
+        return;
     }
 
-    .borrower-card:hover {
-        transform: translateY(-3px);
-        box-shadow: 0 6px 16px rgba(75, 60, 251, 0.15);
-    }
+    copyButton.addEventListener("click", async function () {
 
-    .payment-card {
-        background: #ffffff;
-        border-radius: 12px;
-        box-shadow: 0 2px 6px rgba(75, 60, 251, 0.1);
-    }
+        try {
 
-    @media (max-width: 576px) {
+            const absoluteLink = new URL(
+                linkInput.value,
+                window.location.origin
+            ).href;
 
-        h2 {
-            font-size: 1.3rem;
+            await navigator.clipboard.writeText(absoluteLink);
+
+            message.textContent = "Customer portal link copied.";
+
+        } catch (error) {
+
+            message.textContent =
+                "Unable to copy automatically. Please copy the link manually.";
+
+            linkInput.select();
+
         }
 
-        .borrower-card {
-            padding: 0.5rem;
-        }
+    });
 
-        .borrower-card h5 {
-            font-size: 1.1rem;
-        }
+});
 
-        .borrower-card p {
-            font-size: 0.9rem;
-        }
-
-        .payment-card p {
-            font-size: 0.9rem;
-        }
-
-        .btn {
-            font-size: 0.85rem;
-            padding: 10px;
-        }
-    }
-
-</style>
+</script>
 
 {% endblock %}

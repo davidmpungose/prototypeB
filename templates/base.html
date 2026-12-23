@@ -189,26 +189,91 @@
     </main>
 
     <!-- Footer -->
-    <footer class="boleka-footer">
+    <!-- =====================================
+     BOLEKA FOOTER
+====================================== -->
 
-        <div class="container-fluid px-3 px-lg-4">
+<footer class="boleka-footer">
 
-            <div class="footer-content">
+    <div class="container-fluid px-3 px-lg-4">
 
-                <span>
-                    © 2026 Boleka
-                </span>
+        <div class="footer-main">
 
-                <span>
-                    Smarter lending management.
-                </span>
+            <!-- BRAND -->
+            <div class="footer-brand">
+
+                <div class="footer-brand-icon">
+                    <i class="bi bi-layers-fill"></i>
+                </div>
+
+                <div>
+
+                    <div class="footer-brand-name">
+                        Boleka<span>.</span>
+                    </div>
+
+                    <p class="footer-tagline">
+                        Smarter lending management.
+                    </p>
+
+                </div>
 
             </div>
 
+
+            <!-- FOOTER NAVIGATION -->
+            {% if user %}
+
+            <nav class="footer-navigation" aria-label="Footer navigation">
+
+                <a href="/">
+                    Dashboard
+                </a>
+
+                <a href="/borrowers">
+                    Borrowers
+                </a>
+
+                <a href="/loans">
+                    Loans
+                </a>
+
+            </nav>
+
+            {% endif %}
+
         </div>
 
-    </footer>
 
+        <!-- FOOTER BOTTOM -->
+        <div class="footer-bottom">
+
+            <span>
+                © <span id="footerYear"></span> Boleka.
+                All rights reserved.
+            </span>
+
+            <span class="footer-bottom-note">
+                Built for simpler, more transparent lending.
+            </span>
+
+        </div>
+
+    </div>
+
+</footer>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+
+    const yearElement = document.getElementById("footerYear");
+
+    if (yearElement) {
+        yearElement.textContent = new Date().getFullYear();
+    }
+
+});
+</script>
     <!-- Bootstrap JavaScript -->
     <script
         src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"

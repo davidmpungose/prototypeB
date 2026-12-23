@@ -8,8 +8,8 @@
     --boleka-navy: #14283F;
     --boleka-navy-dark: #0D1D30;
 
-    --boleka-lime: #C8F36B;
-    --boleka-lime-hover: #B8E55A;
+    --boleka-lime: #22d7e8;
+    --boleka-lime-hover: #5ad2e5;
 
     --boleka-background: #F7F9FC;
     --boleka-surface: #FFFFFF;
@@ -790,6 +790,17 @@ p {
 
 @media (max-width: 991px) {
 
+    
+    .boleka-navbar {
+
+        background: var(--boleka-navy-dark);
+
+        padding: 14px 0;
+
+        border-bottom: 1px solid rgba(255,255,255,0.08);
+
+    }
+
     .boleka-navbar .navbar-collapse {
 
         padding-top: 20px;
@@ -815,6 +826,17 @@ p {
 }
 
 @media (max-width: 600px) {
+
+    
+    .boleka-navbar {
+
+        background: var(--boleka-navy-dark);
+
+        padding: 14px 0;
+
+        border-bottom: 1px solid rgba(255,255,255,0.08);
+
+    }
 
     .boleka-main {
 

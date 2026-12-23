@@ -885,3 +885,88 @@ p {
     }
 
 }
+
+/* =========================================
+   MOBILE BRAND COLOUR FIX
+========================================= */
+
+.boleka-navbar,
+.boleka-footer {
+    background-color: #0D1D30 !important;
+    background-image: none !important;
+    color: #B8C6D5;
+}
+
+/* Navigation brand */
+.boleka-navbar .navbar-brand,
+.boleka-navbar .navbar-brand:hover {
+    color: #FFFFFF !important;
+}
+
+/* Navigation links */
+.boleka-navbar .nav-link {
+    color: #B8C6D5 !important;
+}
+
+.boleka-navbar .nav-link:hover,
+.boleka-navbar .nav-link:focus {
+    color: #C8F36B !important;
+}
+
+/* Brand accents */
+.boleka-navbar .brand-icon,
+.boleka-footer .footer-brand-icon {
+    background-color: #C8F36B !important;
+    color: #14283F !important;
+}
+
+/* Footer branding */
+.boleka-footer .footer-brand-name {
+    color: #FFFFFF !important;
+}
+
+.boleka-footer .footer-brand-name span {
+    color: #C8F36B !important;
+}
+
+/* Footer navigation */
+.boleka-footer .footer-navigation a {
+    color: #B8C6D5 !important;
+}
+
+.boleka-footer .footer-navigation a:hover {
+    color: #C8F36B !important;
+}
+
+/* Mobile navigation */
+@media (max-width: 991px) {
+
+    .boleka-navbar,
+    .boleka-navbar .navbar-collapse {
+        background-color: #0D1D30 !important;
+    }
+
+    .boleka-navbar .navbar-toggler {
+        border-color: rgba(255,255,255,0.25);
+        color: #FFFFFF;
+    }
+
+    .boleka-navbar .navbar-toggler:focus {
+        box-shadow: 0 0 0 2px rgba(200,243,107,0.35);
+    }
+
+    .boleka-navbar .nav-link {
+        color: #B8C6D5 !important;
+    }
+
+    .boleka-navbar .nav-link:hover,
+    .boleka-navbar .nav-link:focus {
+        background-color: rgba(255,255,255,0.08);
+        color: #C8F36B !important;
+    }
+
+    .boleka-footer {
+        background-color: #0D1D30 !important;
+    }
+
+}

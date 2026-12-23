@@ -128,9 +128,9 @@ class Loan(Base):
         default="Active"
     )
 
-    # Annual rate
-    # Example:
-    # 0.20 = 20%
+# Monthly interest rate
+# Example:
+# 0.20 = 20% per month
     interest_rate = Column(
         Float,
         default=0.20

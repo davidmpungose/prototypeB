@@ -1,6 +1,11 @@
 import uuid
 from datetime import datetime, date, timedelta
 
+from services.loan_engine import calculate_loan_state
+
+from decimal import Decimal, InvalidOperation
+
+
 from fastapi import FastAPI, Request, Form, Depends, HTTPException, BackgroundTasks
 from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
@@ -466,6 +471,7 @@ async def customer_portal(
     portal_token: str,
     db: Session = Depends(get_db),
 ):
+
     borrower = (
         db.query(Borrower)
         .filter(Borrower.portal_token == portal_token)
@@ -485,39 +491,37 @@ async def customer_portal(
         .all()
     )
 
-    # Update monthly interest on all loans
-    for loan in loans:
-        apply_monthly_interest(db, loan)
-
-    # Retrieve payments
     payments = (
         db.query(Payment)
         .join(Loan, Payment.loan_id == Loan.id)
         .filter(Loan.borrower_id == borrower.id)
-        .order_by(Payment.date.desc())
+        .order_by(Payment.date.desc(), Payment.id.desc())
         .all()
     )
 
-    # Calculate balances across all loans
-    principal_due = sum(
-        max(0, principal_balance(loan))
+    loan_states = [
+        calculate_loan_state(loan)
         for loan in loans
+    ]
+
+    original_principal = sum(
+        state["principal_outstanding"]
+        for state in loan_states
     )
 
-    interest_due = sum(
-        max(0, interest_outstanding(loan))
-        for loan in loans
+    capitalized_interest = sum(
+        state["capitalized_interest_outstanding"]
+        for state in loan_states
     )
 
-    balance_due = principal_due + interest_due
+    current_interest = sum(
+        state["current_interest_outstanding"]
+        for state in loan_states
+    )
 
-    # Display the most recent loan
-    active_loan = next(
-        (
-            loan for loan in loans
-            if str(loan.status).lower() == "active"
-        ),
-        None
+    total_outstanding = sum(
+        state["total_outstanding"]
+        for state in loan_states
     )
 
     return templates.TemplateResponse(
@@ -527,10 +531,10 @@ async def customer_portal(
             "borrower": borrower,
             "loans": loans,
             "payments": payments,
-            "active_loan": active_loan,
-            "principal_balance": principal_due,
-            "interest_outstanding": interest_due,
-            "balance": balance_due,
+            "original_principal": original_principal,
+            "capitalized_interest": capitalized_interest,
+            "current_interest": current_interest,
+            "balance": total_outstanding,
         },
     )
 
@@ -541,12 +545,9 @@ async def customer_account_summary(
     db: Session = Depends(get_db),
 ):
 
-    # Find borrower
     borrower = (
         db.query(Borrower)
-        .filter(
-            Borrower.portal_token == portal_token
-        )
+        .filter(Borrower.portal_token == portal_token)
         .first()
     )
 
@@ -556,121 +557,96 @@ async def customer_account_summary(
             detail="Customer account not found"
         )
 
-    # Retrieve all loans belonging to borrower
     loans = (
         db.query(Loan)
-        .filter(
-            Loan.borrower_id == borrower.id
-        )
+        .filter(Loan.borrower_id == borrower.id)
         .order_by(Loan.id.desc())
         .all()
     )
 
-    # Update monthly interest
-    for loan in loans:
-        apply_monthly_interest(db, loan)
-
-    # Retrieve payment history
     payments = (
         db.query(Payment)
-        .join(
-            Loan,
-            Payment.loan_id == Loan.id
-        )
-        .filter(
-            Loan.borrower_id == borrower.id
-        )
-        .order_by(
-            Payment.date.desc(),
-            Payment.id.desc()
-        )
+        .join(Loan, Payment.loan_id == Loan.id)
+        .filter(Loan.borrower_id == borrower.id)
+        .order_by(Payment.date.desc(), Payment.id.desc())
         .all()
     )
 
-    # Calculate balances for each loan
     loan_summaries = []
 
-    total_principal = 0
-    total_interest = 0
+    total_original_principal = 0
+    total_capitalized_interest = 0
+    total_current_interest = 0
+    total_outstanding = 0
 
     for loan in loans:
 
-        loan_principal = max(
-            0,
-            principal_balance(loan)
-        )
+        state = calculate_loan_state(loan)
 
-        loan_interest = max(
-            0,
-            interest_outstanding(loan)
-        )
+        total_original_principal += state[
+            "principal_outstanding"
+        ]
 
-        loan_total = loan_principal + loan_interest
+        total_capitalized_interest += state[
+            "capitalized_interest_outstanding"
+        ]
 
-        total_principal += loan_principal
-        total_interest += loan_interest
+        total_current_interest += state[
+            "current_interest_outstanding"
+        ]
+
+        total_outstanding += state[
+            "total_outstanding"
+        ]
 
         loan_summaries.append({
             "id": loan.id,
             "status": loan.status,
-            "monthly_interest_rate": round(
-                float(loan.interest_rate) * 100,
-                2
+            "original_amount": float(
+                state["original_principal"]
             ),
-            "original_amount": round(
-                float(loan.amount),
-                2
+            "monthly_interest_rate": float(
+                loan.interest_rate * 100
             ),
-            "principal_balance": round(
-                float(loan_principal),
-                2
+            "principal_outstanding": float(
+                state["principal_outstanding"]
             ),
-            "interest_outstanding": round(
-                float(loan_interest),
-                2
+            "capitalized_interest": float(
+                state["capitalized_interest_outstanding"]
             ),
-            "total_balance": round(
-                float(loan_total),
-                2
+            "current_interest": float(
+                state["current_interest_outstanding"]
+            ),
+            "total_balance": float(
+                state["total_outstanding"]
             ),
         })
 
-    # Return current account information
     return {
-
-        "principal_balance": round(
-            float(total_principal),
-            2
+        "original_principal": float(
+            total_original_principal
         ),
-
-        "interest_outstanding": round(
-            float(total_interest),
-            2
+        "capitalized_interest": float(
+            total_capitalized_interest
         ),
-
-        "balance": round(
-            float(total_principal + total_interest),
-            2
+        "current_interest": float(
+            total_current_interest
         ),
-
+        "balance": float(
+            total_outstanding
+        ),
         "loans": loan_summaries,
-
         "payments": [
             {
                 "id": payment.id,
                 "loan_id": payment.loan_id,
                 "date": str(payment.date),
-                "amount": round(
-                    float(payment.amount),
-                    2
+                "amount": float(payment.amount),
+                "interest_portion": float(
+                    payment.interest_portion or 0
                 ),
-                "interest_portion": round(
-                    float(payment.interest_portion or 0),
-                    2
-                ),
-                "principal_portion": round(
-                    float(payment.principal_portion or 0),
-                    2
+                "principal_portion": float(
+                    payment.principal_portion or 0
                 ),
             }
             for payment in payments
@@ -1029,100 +1005,155 @@ async def officer_download_statement(
 @app.post("/record_payment")
 async def record_payment(
     request: Request,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
 ):
+
     form = await request.form()
 
-    loan_id = int(form["loan_id"])
-    payment_amount = float(form["amount"])
-    payment_date = datetime.strptime(
-        form["date"],
-        "%Y-%m-%d"
-    ).date()
+    try:
+        loan_id = int(form["loan_id"])
+        payment_amount = Decimal(str(form["amount"]))
+        payment_date = datetime.strptime(
+            form["date"],
+            "%Y-%m-%d"
+        ).date()
+
+    except (ValueError, KeyError, InvalidOperation):
+        raise HTTPException(
+            status_code=400,
+            detail="Invalid payment information."
+        )
+
+    if not payment_amount.is_finite() or payment_amount <= 0:
+        raise HTTPException(
+            status_code=400,
+            detail="Payment amount must be positive."
+        )
+
+    if payment_amount != payment_amount.quantize(
+        Decimal("0.01")
+    ):
+        raise HTTPException(
+            status_code=400,
+            detail="Payment amount cannot exceed two decimal places."
+        )
 
     loan = (
         db.query(Loan)
-        .filter(Loan.id == loan_id)
+        .filter(
+            Loan.id == loan_id,
+            Loan.user_id == user.id
+        )
         .first()
     )
 
     if not loan:
-        return HTMLResponse(
-            "Loan not found",
-            status_code=404
+        raise HTTPException(
+            status_code=404,
+            detail="Loan not found."
         )
 
-    # Apply any monthly interest that has accrued
-    apply_monthly_interest(db, loan)
-
-    # Outstanding interest
-    outstanding_interest = max(
-        0,
-        loan.interest_accrued - loan.interest_paid
-    )
-
-    # ==========================
-    # Allocate payment
-    # Interest first
-    # Principal second
-    # ==========================
-
-    interest_portion = 0
-    principal_portion = 0
-
-    if payment_amount <= outstanding_interest:
-
-        interest_portion = payment_amount
-
-        principal_portion = 0
-
-    else:
-
-        interest_portion = outstanding_interest
-
-        principal_portion = (
-            payment_amount
-            - outstanding_interest
+    if payment_date < loan.date:
+        raise HTTPException(
+            status_code=400,
+            detail="Payment date cannot precede loan date."
         )
 
-    # Update loan interest paid
-
-    loan.interest_paid += interest_portion
+    if payment_date > date.today():
+        raise HTTPException(
+            status_code=400,
+            detail="Future-dated payments are not supported."
+        )
 
     payment = Payment(
         loan_id=loan.id,
-        amount=payment_amount,
+        amount=float(payment_amount),
         date=payment_date,
-        principal_portion=principal_portion,
-        interest_portion=interest_portion
+        principal_portion=0,
+        interest_portion=0
     )
 
-    db.add(payment)
+    try:
+        # Flush so the new payment receives an ID.
+        db.add(payment)
+        db.flush()
 
-    db.commit()
+        # Include the new payment in the relationship.
+        db.refresh(loan)
 
-    # Refresh loan status
+        state = calculate_loan_state(loan)
 
-    update_loan_status(db, loan)
+        # Recalculate allocations chronologically.
+        for existing_payment in loan.payments:
 
-    # Transaction Log
+            allocation = state[
+                "payment_allocations"
+            ].get(existing_payment.id)
 
-    log = TransactionLog(
-        type="payment",
-        loan_id=loan.id,
-        amount=payment_amount,
-        date=payment_date
-    )
+            if allocation:
 
-    db.add(log)
+                existing_payment.interest_portion = float(
+                    allocation["interest_portion"]
+                )
 
-    db.commit()
+                existing_payment.principal_portion = float(
+                    allocation["principal_portion"]
+                )
+
+        # Maintain historical summary fields for
+        # compatibility with existing templates.
+        loan.interest_accrued = float(
+            state["total_interest_charged"]
+        )
+
+        loan.interest_paid = float(
+            state["total_interest_paid"]
+        )
+
+        loan.last_interest_calc_date = date.today()
+
+        if state["total_outstanding"] <= Decimal("0.01"):
+            loan.status = "Paid"
+
+        elif is_overdue(
+            loan,
+            state["total_outstanding"]
+        ):
+            loan.status = "Overdue"
+
+        else:
+            loan.status = "Active"
+
+        log = TransactionLog(
+            type="payment",
+            loan_id=loan.id,
+            amount=float(payment_amount),
+            date=payment_date
+        )
+
+        db.add(log)
+
+        db.commit()
+
+    except ValueError as exc:
+
+        db.rollback()
+
+        raise HTTPException(
+            status_code=400,
+            detail=str(exc)
+        )
+
+    except Exception:
+
+        db.rollback()
+        raise
 
     return RedirectResponse(
         url=f"/loans/{loan.id}",
         status_code=303
     )
-
 # ----- Overdue loans -----
 
 

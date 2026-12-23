@@ -1,8 +1,10 @@
 import uuid
 from datetime import datetime, date, timedelta
 
-from services.loan_engine import calculate_loan_state
-
+from services.loan_engine import (
+    calculate_loan_state,
+    update_loan_status,
+)
 from decimal import Decimal, InvalidOperation
 
 
@@ -826,6 +828,8 @@ async def loan_detail(
     db: Session = Depends(get_db),
     user: User = Depends(get_current_user),
 ):
+
+    # Retrieve only loans belonging to the logged-in lender
     loan = (
         db.query(Loan)
         .filter(
@@ -836,62 +840,74 @@ async def loan_detail(
     )
 
     if not loan:
-        return HTMLResponse(
-            "Loan not found",
-            status_code=404
+        raise HTTPException(
+            status_code=404,
+            detail="Loan not found"
         )
 
-    # Apply any monthly interest due
-    apply_monthly_interest(db, loan)
-
+    # Retrieve borrower
     borrower = (
         db.query(Borrower)
         .filter(
-            Borrower.id == loan.borrower_id
+            Borrower.id == loan.borrower_id,
+            Borrower.user_id == user.id
         )
         .first()
     )
 
+    if not borrower:
+        raise HTTPException(
+            status_code=404,
+            detail="Borrower not found"
+        )
+
+    # Retrieve payment history
     payments = (
         db.query(Payment)
-        .filter(
-            Payment.loan_id == loan.id
+        .filter(Payment.loan_id == loan.id)
+        .order_by(
+            Payment.date.desc(),
+            Payment.id.desc()
         )
-        .order_by(Payment.date.desc())
         .all()
     )
 
-    principal_outstanding = principal_balance(loan)
+    # Calculate current financial state
+    state = calculate_loan_state(loan)
 
-    interest_due = interest_outstanding(loan)
-
-    balance = total_balance(loan)
-
-    money_received = sum(
-        p.amount
-        for p in payments
-    )
-
+    # Update loan status
     update_loan_status(db, loan)
+
+    # Total repayments received
+    money_received = sum(
+        payment.amount
+        for payment in payments
+    )
 
     return templates.TemplateResponse(
         "loan_detail.html",
         {
             "request": request,
+            "user": user,
             "loan": loan,
             "borrower": borrower,
             "payments": payments,
 
+            # New calculation engine
+            "loan_state": state,
+
+            # Existing template compatibility
+            "principal_balance": (
+                state["principal_outstanding"]
+                + state["capitalized_interest_outstanding"]
+            ),
+            "interest_outstanding": (
+                state["current_interest_outstanding"]
+            ),
+            "balance": state["total_outstanding"],
             "money_received": money_received,
-
-            "principal_balance": principal_outstanding,
-
-            "interest_outstanding": interest_due,
-
-            "balance": balance,
         },
     )
-
 # ----- Payments -----
 
 

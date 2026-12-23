@@ -4,10 +4,6 @@
 
 <style>
 
-/* =========================================
-   LOAN DETAILS PAGE
-========================================= */
-
 .loan-detail-page {
     max-width: 1450px;
     margin: 0 auto;
@@ -41,30 +37,12 @@
     flex-wrap: wrap;
 }
 
-/* =========================================
-   FINANCIAL HERO
-========================================= */
-
 .loan-financial-hero {
     background: #14283F;
     color: #FFFFFF;
     border-radius: 20px;
     padding: 30px;
     margin-bottom: 26px;
-    position: relative;
-    overflow: hidden;
-}
-
-.loan-financial-hero::after {
-    content: "";
-    position: absolute;
-    width: 240px;
-    height: 240px;
-    border-radius: 50%;
-    background: rgba(200,243,107,0.08);
-    right: -70px;
-    top: -90px;
-    pointer-events: none;
 }
 
 .loan-hero-label {
@@ -88,10 +66,6 @@
     margin-bottom: 0;
 }
 
-/* =========================================
-   SUMMARY CARDS
-========================================= */
-
 .loan-summary-card {
     background: #FFFFFF;
     border: 1px solid #E7ECF2;
@@ -108,15 +82,11 @@
 
 .loan-summary-value {
     color: #14283F;
-    font-size: 1.65rem;
+    font-size: 1.55rem;
     font-weight: 800;
     margin-bottom: 0;
     overflow-wrap: anywhere;
 }
-
-/* =========================================
-   SECTION CARDS
-========================================= */
 
 .loan-section-card {
     background: #FFFFFF;
@@ -145,10 +115,6 @@
     margin-bottom: 0;
 }
 
-/* =========================================
-   STATUS BADGES
-========================================= */
-
 .loan-status {
     display: inline-block;
     border-radius: 999px;
@@ -176,10 +142,6 @@
     background: #F1F5F9;
     color: #64748B;
 }
-
-/* =========================================
-   PAYMENT HISTORY
-========================================= */
 
 .loan-payment-item {
     border: 1px solid #E7ECF2;
@@ -225,10 +187,6 @@
     font-weight: 700;
 }
 
-/* =========================================
-   RESPONSIVE
-========================================= */
-
 @media (max-width: 767px) {
 
     .loan-detail-title {
@@ -247,16 +205,13 @@
         padding: 24px;
     }
 
-    .loan-section-card {
-        padding: 18px;
-    }
-
+    .loan-section-card,
     .loan-summary-card {
         padding: 18px;
     }
 
     .loan-summary-value {
-        font-size: 1.4rem;
+        font-size: 1.3rem;
     }
 
 }
@@ -266,10 +221,7 @@
 
 <div class="loan-detail-page">
 
-    <!-- =====================================
-         HEADER
-    ====================================== -->
-
+    <!-- HEADER -->
     <div class="loan-detail-header">
 
         <div>
@@ -286,10 +238,7 @@
 
         <div class="loan-header-actions">
 
-            <a
-                href="/loans"
-                class="btn btn-outline-primary"
-            >
+            <a href="/loans" class="btn btn-outline-primary">
                 <i class="bi bi-arrow-left me-1"></i>
                 Back
             </a>
@@ -319,10 +268,7 @@
     </div>
 
 
-    <!-- =====================================
-         TOTAL BALANCE
-    ====================================== -->
-
+    <!-- TOTAL OUTSTANDING -->
     <div class="loan-financial-hero">
 
         <div class="loan-hero-label">
@@ -330,20 +276,18 @@
         </div>
 
         <h2 class="loan-hero-value">
-            E {{ "{:,.2f}".format(balance|float) }}
+            E {{ "{:,.2f}".format(loan_state.total_outstanding|float) }}
         </h2>
 
         <p class="loan-hero-description">
-            Outstanding principal plus unpaid accrued interest.
+            Original principal, capitalized interest,
+            and current outstanding interest.
         </p>
 
     </div>
 
 
-    <!-- =====================================
-         FINANCIAL SUMMARY
-    ====================================== -->
-
+    <!-- FINANCIAL SUMMARY -->
     <div class="row g-3 mb-4">
 
         <div class="col-12 col-md-4">
@@ -351,11 +295,13 @@
             <div class="loan-summary-card">
 
                 <div class="loan-summary-label">
-                    Principal Outstanding
+                    Original Principal Outstanding
                 </div>
 
                 <h3 class="loan-summary-value">
-                    E {{ "{:,.2f}".format(principal_balance|float) }}
+                    E {{ "{:,.2f}".format(
+                        loan_state.principal_outstanding|float
+                    ) }}
                 </h3>
 
             </div>
@@ -367,11 +313,13 @@
             <div class="loan-summary-card">
 
                 <div class="loan-summary-label">
-                    Interest Outstanding
+                    Capitalized Interest Outstanding
                 </div>
 
                 <h3 class="loan-summary-value">
-                    E {{ "{:,.2f}".format(interest_outstanding|float) }}
+                    E {{ "{:,.2f}".format(
+                        loan_state.capitalized_interest_outstanding|float
+                    ) }}
                 </h3>
 
             </div>
@@ -383,11 +331,13 @@
             <div class="loan-summary-card">
 
                 <div class="loan-summary-label">
-                    Total Repayments Received
+                    Current Interest Outstanding
                 </div>
 
                 <h3 class="loan-summary-value">
-                    E {{ "{:,.2f}".format(money_received|float) }}
+                    E {{ "{:,.2f}".format(
+                        loan_state.current_interest_outstanding|float
+                    ) }}
                 </h3>
 
             </div>
@@ -397,10 +347,7 @@
     </div>
 
 
-    <!-- =====================================
-         LOAN INFORMATION
-    ====================================== -->
-
+    <!-- LOAN INFORMATION -->
     <div class="loan-section-card">
 
         <h3 class="loan-section-title">
@@ -437,7 +384,7 @@
             <div class="col-6 col-md-3">
 
                 <div class="loan-detail-label">
-                    Original Principal
+                    Original Loan Amount
                 </div>
 
                 <p class="loan-detail-value">
@@ -509,10 +456,7 @@
     </div>
 
 
-    <!-- =====================================
-         INTEREST BREAKDOWN
-    ====================================== -->
-
+    <!-- INTEREST BREAKDOWN -->
     <div class="loan-section-card">
 
         <h3 class="loan-section-title">
@@ -525,35 +469,41 @@
             <div class="col-12 col-md-4">
 
                 <div class="loan-detail-label">
-                    Total Interest Accrued
-                </div>
-
-                <p class="loan-detail-value text-danger">
-                    E {{ "{:,.2f}".format(loan.interest_accrued|float) }}
-                </p>
-
-            </div>
-
-            <div class="col-12 col-md-4">
-
-                <div class="loan-detail-label">
-                    Interest Paid
-                </div>
-
-                <p class="loan-detail-value text-success">
-                    E {{ "{:,.2f}".format(loan.interest_paid|float) }}
-                </p>
-
-            </div>
-
-            <div class="col-12 col-md-4">
-
-                <div class="loan-detail-label">
-                    Interest Outstanding
+                    Total Interest Charged
                 </div>
 
                 <p class="loan-detail-value">
-                    E {{ "{:,.2f}".format(interest_outstanding|float) }}
+                    E {{ "{:,.2f}".format(
+                        loan_state.total_interest_charged|float
+                    ) }}
+                </p>
+
+            </div>
+
+            <div class="col-12 col-md-4">
+
+                <div class="loan-detail-label">
+                    Total Interest Paid
+                </div>
+
+                <p class="loan-detail-value text-success">
+                    E {{ "{:,.2f}".format(
+                        loan_state.total_interest_paid|float
+                    ) }}
+                </p>
+
+            </div>
+
+            <div class="col-12 col-md-4">
+
+                <div class="loan-detail-label">
+                    Total Interest Outstanding
+                </div>
+
+                <p class="loan-detail-value text-danger">
+                    E {{ "{:,.2f}".format(
+                        loan_state.total_interest_outstanding|float
+                    ) }}
                 </p>
 
             </div>
@@ -564,19 +514,17 @@
 
             <i class="bi bi-info-circle me-2"></i>
 
-            Monthly interest is calculated on the remaining
-            principal balance. Payments settle outstanding
-            interest first, with any remainder reducing principal.
+            Interest is charged immediately when the loan begins.
+            Unpaid interest is capitalized on each monthly anniversary.
+            Payments settle current interest first, followed by
+            capitalized interest and then original principal.
 
         </div>
 
     </div>
 
 
-    <!-- =====================================
-         PAYMENT HISTORY
-    ====================================== -->
-
+    <!-- PAYMENT HISTORY -->
     <div class="loan-section-card">
 
         <h3 class="loan-section-title">
@@ -587,6 +535,8 @@
         {% if payments %}
 
             {% for p in payments %}
+
+            {% set allocation = loan_state.payment_allocations.get(p.id) %}
 
             <div class="loan-payment-item">
 
@@ -602,16 +552,20 @@
 
                 </div>
 
+                {% if allocation %}
+
                 <div class="loan-payment-breakdown">
 
                     <div class="payment-breakdown-item">
 
                         <span class="payment-breakdown-label">
-                            Interest Portion
+                            Current Interest Paid
                         </span>
 
                         <span class="payment-breakdown-value">
-                            E {{ "{:,.2f}".format((p.interest_portion or 0)|float) }}
+                            E {{ "{:,.2f}".format(
+                                allocation.current_interest_paid|float
+                            ) }}
                         </span>
 
                     </div>
@@ -619,16 +573,34 @@
                     <div class="payment-breakdown-item">
 
                         <span class="payment-breakdown-label">
-                            Principal Portion
+                            Capitalized Interest Paid
                         </span>
 
                         <span class="payment-breakdown-value">
-                            E {{ "{:,.2f}".format((p.principal_portion or 0)|float) }}
+                            E {{ "{:,.2f}".format(
+                                allocation.capitalized_interest_paid|float
+                            ) }}
+                        </span>
+
+                    </div>
+
+                    <div class="payment-breakdown-item">
+
+                        <span class="payment-breakdown-label">
+                            Original Principal Paid
+                        </span>
+
+                        <span class="payment-breakdown-value">
+                            E {{ "{:,.2f}".format(
+                                allocation.principal_portion|float
+                            ) }}
                         </span>
 
                     </div>
 
                 </div>
+
+                {% endif %}
 
             </div>
 

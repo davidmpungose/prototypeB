@@ -1,3 +1,7 @@
+import auth
+from scheduler import scheduler
+from services.notification_service import queue_notification
+from models import *
 import uuid
 from datetime import datetime, date, timedelta, timezone
 
@@ -24,31 +28,12 @@ from services.statement_pdf import generate_loan_statement
 
 
 from database import engine, get_db
-from models import (
-    Borrower,
-    Loan,
-    Payment,
-    Base,
-    loan_balance,
-    TransactionLog,
-    User,
-    principal_balance,
-    interest_outstanding,
-    total_balance
-)
-from services.loan_engine import (
-    is_overdue,
-    apply_monthly_interest,
-    principal_balance,
-    interest_outstanding,
-    total_balance,
-    update_loan_status
+
+print(
+    "BOLEKA DATABASE:",
+    engine.dialect.name
 )
 
-from services.notification_service import queue_notification
-
-from scheduler import scheduler
-import auth
 
 app = FastAPI()
 

@@ -1199,12 +1199,19 @@ async def record_payment(
     db: Session = Depends(get_db),
     user: User = Depends(get_current_user),
 ):
+    # =====================================
+    # READ PAYMENT FORM
+    # =====================================
 
     form = await request.form()
 
     try:
         loan_id = int(form["loan_id"])
-        payment_amount = Decimal(str(form["amount"]))
+
+        payment_amount = Decimal(
+            str(form["amount"])
+        )
+
         payment_date = datetime.strptime(
             form["date"],
             "%Y-%m-%d"
@@ -1216,7 +1223,14 @@ async def record_payment(
             detail="Invalid payment information."
         )
 
-    if not payment_amount.is_finite() or payment_amount <= 0:
+    # =====================================
+    # VALIDATE PAYMENT AMOUNT
+    # =====================================
+
+    if (
+        not payment_amount.is_finite()
+        or payment_amount <= 0
+    ):
         raise HTTPException(
             status_code=400,
             detail="Payment amount must be positive."
@@ -1229,6 +1243,10 @@ async def record_payment(
             status_code=400,
             detail="Payment amount cannot exceed two decimal places."
         )
+
+    # =====================================
+    # RETRIEVE AUTHORIZED LOAN
+    # =====================================
 
     loan = (
         db.query(Loan)
@@ -1245,6 +1263,10 @@ async def record_payment(
             detail="Loan not found."
         )
 
+    # =====================================
+    # VALIDATE PAYMENT DATE
+    # =====================================
+
     if payment_date < loan.date:
         raise HTTPException(
             status_code=400,
@@ -1257,6 +1279,10 @@ async def record_payment(
             detail="Future-dated payments are not supported."
         )
 
+    # =====================================
+    # CREATE PAYMENT RECORD
+    # =====================================
+
     payment = Payment(
         loan_id=loan.id,
         amount=float(payment_amount),
@@ -1266,16 +1292,27 @@ async def record_payment(
     )
 
     try:
-        # Flush so the new payment receives an ID.
+
+        # =====================================
+        # SAVE PAYMENT TEMPORARILY
+        # =====================================
+
         db.add(payment)
         db.flush()
 
-        # Include the new payment in the relationship.
+        # Ensure payment is available to the engine
         db.refresh(loan)
+
+        # =====================================
+        # CALCULATE LOAN STATE
+        # =====================================
 
         state = calculate_loan_state(loan)
 
-        # Recalculate allocations chronologically.
+        # =====================================
+        # RECALCULATE PAYMENT ALLOCATIONS
+        # =====================================
+
         for existing_payment in loan.payments:
 
             allocation = state[
@@ -1292,8 +1329,10 @@ async def record_payment(
                     allocation["principal_portion"]
                 )
 
-        # Maintain historical summary fields for
-        # compatibility with existing templates.
+        # =====================================
+        # UPDATE INTEREST SUMMARY
+        # =====================================
+
         loan.interest_accrued = float(
             state["total_interest_charged"]
         )
@@ -1304,17 +1343,28 @@ async def record_payment(
 
         loan.last_interest_calc_date = date.today()
 
+        # =====================================
+        # UPDATE LOAN STATUS
+        # =====================================
+
         if state["total_outstanding"] <= Decimal("0.01"):
+
             loan.status = "Paid"
 
         elif is_overdue(
             loan,
             state["total_outstanding"]
         ):
+
             loan.status = "Overdue"
 
         else:
+
             loan.status = "Active"
+
+        # =====================================
+        # CREATE TRANSACTION LOG
+        # =====================================
 
         log = TransactionLog(
             type="payment",
@@ -1325,30 +1375,67 @@ async def record_payment(
 
         db.add(log)
 
-# Queue payment confirmation
-    borrower = (
-        db.query(Borrower)
-        .filter(
-            Borrower.id == loan.borrower_id,
-            Borrower.user_id == user.id
+        # =====================================
+        # QUEUE WHATSAPP NOTIFICATION
+        # =====================================
+
+        borrower = (
+            db.query(Borrower)
+            .filter(
+                Borrower.id == loan.borrower_id,
+                Borrower.user_id == user.id
+            )
+            .first()
         )
-        .first()
+
+        if borrower:
+
+            queue_notification(
+                db=db,
+                borrower=borrower,
+                loan=loan,
+                notification_type="payment_received",
+                idempotency_key=(
+                    f"payment_received:{payment.id}"
+                ),
+            )
+
+        # =====================================
+        # COMMIT EVERYTHING TOGETHER
+        # =====================================
+
+        db.commit()
+
+    # =====================================
+    # HANDLE VALIDATION ERRORS
+    # =====================================
+
+    except ValueError as exc:
+
+        db.rollback()
+
+        raise HTTPException(
+            status_code=400,
+            detail=str(exc)
+        )
+
+    # =====================================
+    # HANDLE UNEXPECTED ERRORS
+    # =====================================
+
+    except Exception:
+
+        db.rollback()
+        raise
+
+    # =====================================
+    # REDIRECT AFTER SUCCESS
+    # =====================================
+
+    return RedirectResponse(
+        url=f"/loans/{loan.id}",
+        status_code=303
     )
-
-    if borrower:
-
-        queue_notification(
-            db=db,
-            borrower=borrower,
-            loan=loan,
-            notification_type="payment_received",
-            idempotency_key=(
-                f"payment_received:{payment.id}"
-            ),
-        )
-
-    db.commit()
-# ----- Overdue loans -----
 
 
 @app.get("/loans/overdue", response_class=HTMLResponse)

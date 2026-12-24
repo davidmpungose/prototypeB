@@ -44,6 +44,9 @@ from services.loan_engine import (
     total_balance,
     update_loan_status
 )
+
+from services.notification_service import queue_notification
+
 from scheduler import scheduler
 import auth
 
@@ -890,27 +893,107 @@ async def create_loan(
     db: Session = Depends(get_db),
     user: User = Depends(get_current_user),
 ):
+
     form = await request.form()
 
-    borrower_id = int(form["borrower_id"])
-    amount = float(form["amount"])
-    interest_rate = float(form["interest_rate"]) / 100
-    date_obj = datetime.strptime(form["date"], "%Y-%m-%d").date()
+    try:
+        borrower_id = int(form["borrower_id"])
+        amount = Decimal(str(form["amount"]))
+        interest_percent = Decimal(
+            str(form["interest_rate"])
+        )
+
+        date_obj = datetime.strptime(
+            form["date"],
+            "%Y-%m-%d"
+        ).date()
+
+    except (ValueError, KeyError, InvalidOperation):
+        raise HTTPException(
+            status_code=400,
+            detail="Invalid loan information."
+        )
+
+    if (
+        not amount.is_finite()
+        or amount <= 0
+        or not interest_percent.is_finite()
+        or interest_percent < 0
+        or interest_percent > 100
+    ):
+        raise HTTPException(
+            status_code=400,
+            detail="Invalid loan amount or interest rate."
+        )
+
+    if amount != amount.quantize(Decimal("0.01")):
+        raise HTTPException(
+            status_code=400,
+            detail="Loan amount cannot exceed two decimal places."
+        )
+
+    borrower = (
+        db.query(Borrower)
+        .filter(
+            Borrower.id == borrower_id,
+            Borrower.user_id == user.id
+        )
+        .first()
+    )
+
+    if not borrower:
+        raise HTTPException(
+            status_code=404,
+            detail="Borrower not found."
+        )
+
+    # Count existing loans before creating this one.
+    existing_loan_count = (
+        db.query(Loan)
+        .filter(
+            Loan.borrower_id == borrower.id
+        )
+        .count()
+    )
 
     loan = Loan(
-        borrower_id=borrower_id,
-        amount=amount,
+        borrower_id=borrower.id,
+        amount=float(amount),
         date=date_obj,
         status="Active",
-        interest_rate=interest_rate,
+        interest_rate=float(
+            interest_percent / Decimal("100")
+        ),
         user_id=user.id,
     )
 
-    db.add(loan)
-    db.commit()
-    db.refresh(loan)
+    try:
+        db.add(loan)
+        db.flush()
 
-    return RedirectResponse("/loans", status_code=303)
+        # Send portal invitation only after first loan.
+        if existing_loan_count == 0:
+
+            queue_notification(
+                db=db,
+                borrower=borrower,
+                loan=loan,
+                notification_type="portal_welcome",
+                idempotency_key=(
+                    f"portal_welcome:{borrower.id}"
+                ),
+            )
+
+        db.commit()
+
+    except Exception:
+        db.rollback()
+        raise
+
+    return RedirectResponse(
+        url="/loans",
+        status_code=303
+    )
 
 
 @app.get("/loans/{loan_id}", response_class=HTMLResponse)
@@ -1242,26 +1325,29 @@ async def record_payment(
 
         db.add(log)
 
-        db.commit()
+# Queue payment confirmation
+    borrower = (
+        db.query(Borrower)
+        .filter(
+            Borrower.id == loan.borrower_id,
+            Borrower.user_id == user.id
+        )
+        .first()
+    )
 
-    except ValueError as exc:
+    if borrower:
 
-        db.rollback()
-
-        raise HTTPException(
-            status_code=400,
-            detail=str(exc)
+        queue_notification(
+            db=db,
+            borrower=borrower,
+            loan=loan,
+            notification_type="payment_received",
+            idempotency_key=(
+                f"payment_received:{payment.id}"
+            ),
         )
 
-    except Exception:
-
-        db.rollback()
-        raise
-
-    return RedirectResponse(
-        url=f"/loans/{loan.id}",
-        status_code=303
-    )
+    db.commit()
 # ----- Overdue loans -----
 
 

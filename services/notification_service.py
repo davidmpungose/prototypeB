@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import datetime, timezone
 
 from models import Notification
 
@@ -8,15 +8,27 @@ def queue_notification(
     borrower,
     loan,
     notification_type,
-    scheduled_at,
-    idempotency_key,
+    scheduled_at=None,
+    idempotency_key=None,
 ):
 
+    # Do not send without consent
     if not borrower.whatsapp_consent:
         return None
 
+    # Respect lender notification preferences
     if not borrower.whatsapp_enabled:
         return None
+
+    if scheduled_at is None:
+        scheduled_at = datetime.now(
+            timezone.utc
+        ).replace(tzinfo=None)
+
+    if idempotency_key is None:
+        raise ValueError(
+            "Notification idempotency key is required."
+        )
 
     existing = (
         db.query(Notification)
@@ -42,7 +54,9 @@ def queue_notification(
     )
 
     db.add(notification)
-    db.commit()
-    db.refresh(notification)
+
+    # Flush rather than commit.
+    # Caller controls the transaction.
+    db.flush()
 
     return notification

@@ -23,7 +23,6 @@
 .entry-subtitle {
     color: #718096;
     font-size: 0.9rem;
-    margin-bottom: 0;
 }
 
 .entry-card {
@@ -31,12 +30,6 @@
     border: 1px solid #E7ECF2;
     border-radius: 20px;
     padding: 30px;
-}
-
-.entry-section-title {
-    font-size: 1.05rem;
-    font-weight: 750;
-    margin-bottom: 22px;
 }
 
 .entry-icon {
@@ -50,6 +43,12 @@
     border-radius: 14px;
     font-size: 1.3rem;
     margin-bottom: 18px;
+}
+
+.entry-section-title {
+    font-size: 1.05rem;
+    font-weight: 750;
+    margin-bottom: 22px;
 }
 
 .entry-help {
@@ -66,6 +65,20 @@
 
 .entry-actions .btn {
     flex: 1;
+}
+
+.consent-card {
+    background: #F7F9FC;
+    border: 1px solid #E7ECF2;
+    border-radius: 14px;
+    padding: 20px;
+    margin-top: 12px;
+}
+
+.consent-title {
+    font-weight: 750;
+    color: #14283F;
+    margin-bottom: 10px;
 }
 
 @media (max-width: 767px) {
@@ -123,12 +136,9 @@
 
         {% endif %}
 
-        <form
-            method="post"
-            action="/borrowers/new"
-        >
+        <form method="post" action="/borrowers/new">
 
-            <!-- NAME -->
+            <!-- FULL NAME -->
             <div class="mb-4">
 
                 <label for="borrowerName" class="form-label">
@@ -148,7 +158,7 @@
             </div>
 
 
-            <!-- ID NUMBER -->
+            <!-- NATIONAL ID -->
             <div class="mb-4">
 
                 <label for="borrowerId" class="form-label">
@@ -160,14 +170,14 @@
                     id="borrowerId"
                     name="id_number"
                     class="form-control"
-                    placeholder="Enter ID number"
+                    placeholder="Enter national ID number"
                     autocomplete="off"
                     required
                 >
 
                 <p class="entry-help">
-                    Each ID number must be unique.
-                    This helps prevent duplicate customer registration.
+                    Each ID number must be unique to prevent
+                    duplicate borrower registration.
                 </p>
 
             </div>
@@ -177,7 +187,7 @@
             <div class="mb-4">
 
                 <label for="borrowerPhone" class="form-label">
-                    Phone Number
+                    WhatsApp / Phone Number
                 </label>
 
                 <input
@@ -185,10 +195,53 @@
                     id="borrowerPhone"
                     name="phone"
                     class="form-control"
-                    placeholder="Enter phone number"
+                    placeholder="+26876123456"
                     autocomplete="tel"
                     required
                 >
+
+                <p class="entry-help">
+                    Include the country code, starting with +.
+                    International numbers are supported.
+                </p>
+
+            </div>
+
+
+            <!-- WHATSAPP CONSENT -->
+            <div class="consent-card">
+
+                <h5 class="consent-title">
+                    <i class="bi bi-whatsapp me-2"></i>
+                    WhatsApp Notifications
+                </h5>
+
+                <p class="entry-help">
+                    Boleka can send loan account links,
+                    payment confirmations, repayment reminders,
+                    and important loan updates through WhatsApp.
+                </p>
+
+                <div class="form-check mt-3">
+
+                    <input
+                        class="form-check-input"
+                        type="checkbox"
+                        id="whatsappConsent"
+                        name="whatsapp_consent"
+                        value="yes"
+                    >
+
+                    <label
+                        class="form-check-label"
+                        for="whatsappConsent"
+                    >
+                        I confirm that this borrower has agreed
+                        to receive loan-related WhatsApp
+                        notifications from Boleka.
+                    </label>
+
+                </div>
 
             </div>
 

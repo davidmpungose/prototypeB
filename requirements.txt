@@ -33,3 +33,4 @@ python-multipart
 auth
 itsdangerous
 reportlab
+phonenumbers

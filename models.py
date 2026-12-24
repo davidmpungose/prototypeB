@@ -4,13 +4,17 @@ from sqlalchemy import (
     String,
     Float,
     Date,
-    ForeignKey
+    ForeignKey,
+    Boolean,
+    DateTime,
+    UniqueConstraint
 )
+
 
 from sqlalchemy.orm import relationship
 from sqlalchemy.orm import Session
 
-from datetime import date, timedelta
+from datetime import date, timedelta, datetime
 
 from database import Base
 
@@ -49,8 +53,14 @@ class User(Base):
 # ==================================
 # BORROWERS
 # ==================================
+
 class Borrower(Base):
+
     __tablename__ = "borrowers"
+
+    # ==================================
+    # BORROWER IDENTIFICATION
+    # ==================================
 
     id = Column(
         Integer,
@@ -69,23 +79,65 @@ class Borrower(Base):
     )
 
     # National ID number
+    # Used to prevent duplicate registration
     id_number = Column(
         String,
         nullable=False,
         unique=True
     )
 
-    # Customer portal token
+    # ==================================
+    # CUSTOMER PORTAL
+    # ==================================
+
+    # Secure token for borrower portal access
     portal_token = Column(
         String,
         nullable=False,
         unique=True
     )
 
+    # ==================================
+    # WHATSAPP NOTIFICATION SETTINGS
+    # ==================================
+
+    # Whether the borrower has consented
+    # to receive WhatsApp notifications
+    whatsapp_consent = Column(
+        Boolean,
+        nullable=False,
+        default=False,
+        server_default="false"
+    )
+
+    # Whether WhatsApp notifications are
+    # currently enabled for this borrower
+    whatsapp_enabled = Column(
+        Boolean,
+        nullable=False,
+        default=False,
+        server_default="false"
+    )
+
+    # Date and time consent was recorded
+    whatsapp_consent_at = Column(
+        DateTime,
+        nullable=True
+    )
+
+    # ==================================
+    # LENDER OWNERSHIP
+    # ==================================
+
     user_id = Column(
         Integer,
-        ForeignKey("users.id")
+        ForeignKey("users.id"),
+        nullable=False
     )
+
+    # ==================================
+    # RELATIONSHIPS
+    # ==================================
 
     user = relationship(
         "User",
@@ -96,6 +148,8 @@ class Borrower(Base):
         "Loan",
         back_populates="borrower"
     )
+
+
 # ==================================
 # LOANS
 # ==================================
@@ -233,9 +287,84 @@ class TransactionLog(Base):
     )
 
 
+class Notification(Base):
+
+    __tablename__ = "notifications"
+
+    id = Column(
+        Integer,
+        primary_key=True
+    )
+
+    borrower_id = Column(
+        Integer,
+        ForeignKey("borrowers.id"),
+        nullable=False
+    )
+
+    loan_id = Column(
+        Integer,
+        ForeignKey("loans.id"),
+        nullable=True
+    )
+
+    user_id = Column(
+        Integer,
+        ForeignKey("users.id"),
+        nullable=False
+    )
+
+    notification_type = Column(
+        String,
+        nullable=False
+    )
+
+    recipient_phone = Column(
+        String,
+        nullable=False
+    )
+
+    status = Column(
+        String,
+        default="pending",
+        nullable=False
+    )
+
+    scheduled_at = Column(
+        DateTime,
+        nullable=True
+    )
+
+    sent_at = Column(
+        DateTime,
+        nullable=True
+    )
+
+    provider_message_id = Column(
+        String,
+        nullable=True
+    )
+
+    error_message = Column(
+        String,
+        nullable=True
+    )
+
+    idempotency_key = Column(
+        String,
+        unique=True,
+        nullable=False
+    )
+
+    created_at = Column(
+        DateTime,
+        default=datetime.utcnow
+    )
+
 # ==================================
 # BALANCE HELPERS
 # ==================================
+
 
 def principal_balance(
     loan: Loan

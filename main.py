@@ -1,5 +1,7 @@
 import uuid
-from datetime import datetime, date, timedelta
+from datetime import datetime, date, timedelta, timezone
+
+import phonenumbers
 
 from services.loan_engine import (
     calculate_loan_state,
@@ -269,40 +271,98 @@ async def borrowers_list(
 @app.post("/borrowers/new")
 async def add_borrower(
     request: Request,
+
     name: str = Form(...),
     phone: str = Form(...),
     id_number: str = Form(...),
+
+    whatsapp_consent: str | None = Form(None),
+
     db: Session = Depends(get_db),
     user: User = Depends(get_current_user),
 ):
+
+    # =====================================
+    # CLEAN INPUT
+    # =====================================
 
     name = name.strip()
     phone = phone.strip()
     id_number = id_number.strip().upper()
 
-    # Validate required information
+    consent_given = whatsapp_consent == "yes"
+
+    # =====================================
+    # VALIDATE REQUIRED FIELDS
+    # =====================================
+
     if not name or not phone or not id_number:
+
         return templates.TemplateResponse(
             "add_borrower.html",
             {
                 "request": request,
+                "user": user,
                 "error": "All fields are required."
             },
             status_code=400
         )
 
-    # Check whether ID number already exists
-    existing_borrower = (
-        db.query(Borrower)
-        .filter(Borrower.id_number == id_number)
-        .first()
-    )
+    # =====================================
+    # VALIDATE INTERNATIONAL PHONE NUMBER
+    # =====================================
 
-    if existing_borrower:
+    try:
+
+        # Require international format, e.g. +268...
+        parsed_phone = phonenumbers.parse(
+            phone,
+            None
+        )
+
+        if not phonenumbers.is_valid_number(parsed_phone):
+            raise ValueError("Invalid phone number")
+
+        normalized_phone = phonenumbers.format_number(
+            parsed_phone,
+            phonenumbers.PhoneNumberFormat.E164
+        )
+
+    except (phonenumbers.NumberParseException, ValueError):
+
         return templates.TemplateResponse(
             "add_borrower.html",
             {
                 "request": request,
+                "user": user,
+                "error": (
+                    "Enter a valid international phone number "
+                    "including the country code, for example "
+                    "+26876123456."
+                )
+            },
+            status_code=400
+        )
+
+    # =====================================
+    # CHECK DUPLICATE NATIONAL ID
+    # =====================================
+
+    existing_borrower = (
+        db.query(Borrower)
+        .filter(
+            Borrower.id_number == id_number
+        )
+        .first()
+    )
+
+    if existing_borrower:
+
+        return templates.TemplateResponse(
+            "add_borrower.html",
+            {
+                "request": request,
+                "user": user,
                 "error": (
                     "A borrower with this ID number "
                     "is already registered."
@@ -311,27 +371,55 @@ async def add_borrower(
             status_code=409
         )
 
-    # Create borrower
+    # =====================================
+    # CREATE BORROWER
+    # =====================================
+
     borrower = Borrower(
+
         name=name,
-        phone=phone,
+
+        phone=normalized_phone,
+
         id_number=id_number,
+
         portal_token=uuid.uuid4().hex,
-        user_id=user.id
+
+        user_id=user.id,
+
+        whatsapp_consent=consent_given,
+
+        whatsapp_enabled=consent_given,
+
+        whatsapp_consent_at=(
+            datetime.now(timezone.utc).replace(tzinfo=None)
+            if consent_given
+            else None
+        )
+
     )
 
+    # =====================================
+    # SAVE TO DATABASE
+    # =====================================
+
     try:
+
         db.add(borrower)
+
         db.commit()
+
         db.refresh(borrower)
 
     except IntegrityError:
+
         db.rollback()
 
         return templates.TemplateResponse(
             "add_borrower.html",
             {
                 "request": request,
+                "user": user,
                 "error": (
                     "This ID number is already registered "
                     "or the borrower could not be saved."
@@ -339,6 +427,10 @@ async def add_borrower(
             },
             status_code=409
         )
+
+    # =====================================
+    # REDIRECT TO BORROWER PORTFOLIO
+    # =====================================
 
     return RedirectResponse(
         url="/borrowers",

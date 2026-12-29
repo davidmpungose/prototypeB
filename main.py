@@ -1,5 +1,9 @@
 import auth
-from scheduler import scheduler
+from scheduler import (
+    start_scheduler,
+    stop_scheduler,
+)
+
 from services.notification_service import queue_notification
 from models import *
 import uuid
@@ -42,6 +46,18 @@ print(
 
 
 app = FastAPI()
+
+
+@app.on_event("startup")
+async def startup_scheduler():
+
+    start_scheduler()
+
+
+@app.on_event("shutdown")
+async def shutdown_scheduler():
+
+    stop_scheduler()
 
 # Sessions for login
 app.add_middleware(SessionMiddleware, secret_key="supersecretkey")

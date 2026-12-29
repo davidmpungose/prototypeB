@@ -77,6 +77,28 @@ def send_whatsapp_template(
             headers=headers
         )
 
-        response.raise_for_status()
+        if response.status_code >= 400:
+
+            try:
+                error_data = response.json()
+                meta_error = error_data.get("error", {})
+
+                error_code = meta_error.get("code")
+                error_subcode = meta_error.get("error_subcode")
+                error_message = meta_error.get("message")
+
+            except (ValueError, AttributeError):
+
+                error_code = None
+                error_subcode = None
+                error_message = "Unable to parse Meta error response."
+
+            raise RuntimeError(
+                f"WhatsApp API error "
+                f"(HTTP {response.status_code}, "
+                f"code={error_code}, "
+                f"subcode={error_subcode}): "
+                f"{error_message}"
+            )
 
         return response.json()

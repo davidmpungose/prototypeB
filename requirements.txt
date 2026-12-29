@@ -34,3 +34,5 @@ auth
 itsdangerous
 reportlab
 phonenumbers
+
+psycopg[binary]

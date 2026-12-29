@@ -23,7 +23,7 @@ logger = logging.getLogger(__name__)
 # =========================================
 
 TEMPLATES = {
-    "portal_welcome": "boleka_portal_welcome",
+    "portal_welcome": "jaspers_market_plain_text_v1 ",
     "payment_received": "boleka_payment_received",
 }
 

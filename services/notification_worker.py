@@ -24,7 +24,7 @@ logger = logging.getLogger(__name__)
 
 TEMPLATES = {
     "portal_welcome": "jaspers_market_plain_text_v1 ",
-    "payment_received": "boleka_payment_received",
+    "payment_received": "jaspers_market_order_confirmation_v1",
 }
 
 

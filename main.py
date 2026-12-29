@@ -9,8 +9,14 @@ import phonenumbers
 
 from services.loan_engine import (
     calculate_loan_state,
+    apply_monthly_interest,
+    principal_balance,
+    interest_outstanding,
+    total_balance,
     update_loan_status,
+    is_overdue,
 )
+
 from decimal import Decimal, InvalidOperation
 
 
